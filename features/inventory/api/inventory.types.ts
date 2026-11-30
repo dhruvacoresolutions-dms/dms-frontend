@@ -142,6 +142,9 @@ export type StockDocument = {
   godownName?: string | null
   totalProducts?: number | null
   totalQuantity?: number | null
+  /** Purchase value totals (adjustments only, when adjustmentDate present). */
+  totalGrossValue?: number | null
+  linesWithoutRate?: number | null
 }
 
 export type StockDocumentListParams = {

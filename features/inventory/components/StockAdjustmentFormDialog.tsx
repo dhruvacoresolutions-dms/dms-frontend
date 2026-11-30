@@ -75,6 +75,7 @@ const lineSchema = z.object({
     .number({ invalid_type_error: "Enter a quantity" })
     .int("Quantity must be a whole number")
     .positive("Quantity must be greater than zero"),
+  reason: z.string().trim().max(120, "Reason must not exceed 120 characters").optional(),
 })
 
 const formSchema = z
@@ -116,7 +117,7 @@ const formSchema = z
 type FormValues = z.infer<typeof formSchema>
 
 function emptyLine(): FormValues["lines"][number] {
-  return { productUuid: "", stockType: "", quantity: 1 }
+  return { productUuid: "", stockType: "", quantity: 1, reason: "" }
 }
 
 function defaultValues(godownUuid?: string | null): FormValues {
@@ -226,6 +227,7 @@ export function StockAdjustmentFormDialog({
         productUuid: line.productUuid,
         stockType: line.stockType as "S" | "O" | "U" | "P" | "D",
         quantity: line.quantity,
+        reason: line.reason?.trim() || undefined,
       })),
     }
 
@@ -432,6 +434,21 @@ export function StockAdjustmentFormDialog({
                               aria-invalid={!!fieldState.error}
                             />
                             <FieldError errors={[fieldState.error]} />
+                          </Field>
+                        )}
+                      />
+                      <Controller
+                        control={control}
+                        name={`lines.${index}.reason`}
+                        render={({ field: reasonField }) => (
+                          <Field className="sm:col-span-3">
+                            <FieldLabel>Line reason (optional)</FieldLabel>
+                            <Input
+                              value={reasonField.value ?? ""}
+                              onChange={reasonField.onChange}
+                              onBlur={reasonField.onBlur}
+                              placeholder="Per-line reason"
+                            />
                           </Field>
                         )}
                       />

@@ -339,12 +339,6 @@ export const inventoryNav: MainNav = [
     permission: PERMISSIONS.STOCK_ADJUSTMENT.VIEW,
   },
   {
-    title: "Stock Transfer",
-    url: "/inventory/stock-transfer",
-    icon: ArrowRightLeft,
-    permission: PERMISSIONS.STOCK_TRANSFER.VIEW,
-  },
-  {
     title: "Stock Summary",
     url: "/inventory/stock-summary",
     icon: Boxes,

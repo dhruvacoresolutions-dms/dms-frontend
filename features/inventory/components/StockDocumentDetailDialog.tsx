@@ -184,6 +184,22 @@ export function StockDocumentDetailDialog({
                     totalLineQuantity(document.lines)
                 )}
               />
+              {isAdjustment && document.totalGrossValue != null ? (
+                <DetailField
+                  label="Total gross value"
+                  value={new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                    maximumFractionDigits: 2,
+                  }).format(document.totalGrossValue)}
+                />
+              ) : null}
+              {isAdjustment && document.linesWithoutRate != null ? (
+                <DetailField
+                  label="Lines without rate"
+                  value={document.linesWithoutRate}
+                />
+              ) : null}
             </div>
 
             {document.remarks ? (
@@ -203,6 +219,8 @@ export function StockDocumentDetailDialog({
                     <th className="px-3 py-2 text-left font-medium">Batch</th>
                     <th className="px-3 py-2 text-left font-medium">Type</th>
                     <th className="px-3 py-2 text-right font-medium">Qty</th>
+                    <th className="px-3 py-2 text-right font-medium">Rate</th>
+                    <th className="px-3 py-2 text-right font-medium">Gross</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -242,12 +260,30 @@ export function StockDocumentDetailDialog({
                       <td className="px-3 py-2 text-right tabular-nums">
                         {formatQuantity(line.quantity)}
                       </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {line.purchaseRate != null
+                          ? new Intl.NumberFormat("en-IN", {
+                              style: "currency",
+                              currency: "INR",
+                              maximumFractionDigits: 2,
+                            }).format(line.purchaseRate)
+                          : "—"}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {line.grossValue != null
+                          ? new Intl.NumberFormat("en-IN", {
+                              style: "currency",
+                              currency: "INR",
+                              maximumFractionDigits: 2,
+                            }).format(line.grossValue)
+                          : "—"}
+                      </td>
                     </tr>
                   ))}
                   {(document.lines ?? []).length === 0 ? (
                     <tr>
                       <td
-                        colSpan={4}
+                        colSpan={6}
                         className="px-3 py-6 text-center text-sm text-muted-foreground"
                       >
                         No lines on this document.
