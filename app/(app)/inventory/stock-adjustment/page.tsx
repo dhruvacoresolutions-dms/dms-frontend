@@ -82,6 +82,13 @@ const DIRECTION_ITEMS = [
   { value: "OUT", label: "Stock out" },
 ] as const
 
+const TRANSACTION_TYPE_ITEMS = [
+  { value: "ALL", label: "All transaction types" },
+  { value: "OPENING_STOCK", label: "Opening Stock" },
+  { value: "STOCK_IN", label: "Stock In" },
+  { value: "STOCK_OUT", label: "Stock Out" },
+] as const
+
 export default function StockAdjustmentPage() {
   return (
     <RouteGate permission={PERMISSIONS.STOCK_ADJUSTMENT.VIEW}>
@@ -99,6 +106,7 @@ function StockAdjustmentContent() {
   const [godownUuid, setGodownUuid] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState("ALL")
   const [directionFilter, setDirectionFilter] = useState("ALL")
+  const [transactionTypeFilter, setTransactionTypeFilter] = useState("ALL")
   const [dateRange, setDateRange] = useState<DateRangeValue>({})
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
@@ -126,11 +134,25 @@ function StockAdjustmentContent() {
         directionFilter === "ALL"
           ? undefined
           : (directionFilter as "IN" | "OUT"),
+      transactionType:
+        transactionTypeFilter === "ALL"
+          ? undefined
+          : (transactionTypeFilter as
+              | "OPENING_STOCK"
+              | "STOCK_IN"
+              | "STOCK_OUT"),
       dateFrom: dateRange.from,
       dateTo: dateRange.to,
       search: search || undefined,
     }),
-    [godownUuid, statusFilter, directionFilter, dateRange, search]
+    [
+      godownUuid,
+      statusFilter,
+      directionFilter,
+      transactionTypeFilter,
+      dateRange,
+      search,
+    ]
   )
 
   const { data, isLoading, error, refetch } = useStockAdjustments(
@@ -173,7 +195,7 @@ function StockAdjustmentContent() {
     () => [
       {
         id: "reference",
-        header: "Reference",
+        header: "Reference number",
         cell: ({ row }) => (
           <div className="flex flex-col gap-0.5">
             <span className="font-mono text-sm">
@@ -181,6 +203,9 @@ function StockAdjustmentContent() {
             </span>
             <span className="text-[11px] text-muted-foreground">
               {row.original.source === "IMPORT" ? "Import" : "Manual"}
+              {row.original.documentNumber
+                ? ` · ${row.original.documentNumber}`
+                : ""}
             </span>
           </div>
         ),
@@ -189,6 +214,45 @@ function StockAdjustmentContent() {
         id: "date",
         header: "Date",
         cell: ({ row }) => formatDate(documentDate(row.original)),
+      },
+      {
+        id: "branch",
+        header: "Branch code",
+        cell: ({ row }) => (
+          <span className="font-mono text-xs">
+            {row.original.branchCode ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "type",
+        header: "Transaction type",
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm">
+              {transactionTypeLabel(row.original.transactionType)}
+            </span>
+            <div className="flex items-center gap-1">
+              {row.original.direction ? (
+                <Badge
+                  variant={
+                    row.original.direction === "OUT"
+                      ? "destructive"
+                      : "secondary"
+                  }
+                  className="w-fit text-[10px]"
+                >
+                  {row.original.direction === "OUT" ? "Stock out" : "Stock in"}
+                </Badge>
+              ) : null}
+              {row.original.reason ? (
+                <span className="truncate text-[11px] text-muted-foreground">
+                  {row.original.reason}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ),
       },
       {
         id: "godown",
@@ -208,54 +272,26 @@ function StockAdjustmentContent() {
           ),
       },
       {
-        id: "type",
-        header: "Type",
+        id: "products",
+        header: "Total products",
         cell: ({ row }) => (
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm">
-              {transactionTypeLabel(row.original.transactionType)}
-            </span>
-            {row.original.direction ? (
-              <Badge
-                variant={
-                  row.original.direction === "OUT" ? "destructive" : "secondary"
-                }
-                className="w-fit text-[10px]"
-              >
-                {row.original.direction === "OUT" ? "Stock out" : "Stock in"}
-              </Badge>
-            ) : null}
-          </div>
-        ),
-      },
-      {
-        id: "reason",
-        header: "Reason",
-        cell: ({ row }) => row.original.reason ?? "—",
-      },
-      {
-        id: "documentNumber",
-        header: "Document no.",
-        cell: ({ row }) => (
-          <span className="font-mono text-xs">
-            {row.original.documentNumber ?? "—"}
+          <span className="tabular-nums">
+            {row.original.totalProducts ?? row.original.lines?.length ?? 0}
           </span>
         ),
       },
       {
         id: "quantity",
-        header: "Qty",
+        header: "Total quantity",
         cell: ({ row }) => (
           <span className="tabular-nums">
-            {formatQuantity(row.original.totalQuantity ?? 0)}
-            <span className="ml-1 text-xs text-muted-foreground">
-              / {row.original.totalProducts ?? row.original.lines?.length ?? 0}{" "}
-              item
-              {(row.original.totalProducts ?? row.original.lines?.length ?? 0) ===
-              1
-                ? ""
-                : "s"}
-            </span>
+            {formatQuantity(
+              row.original.totalQuantity ??
+                (row.original.lines ?? []).reduce(
+                  (sum, line) => sum + (line.quantity ?? 0),
+                  0
+                )
+            )}
           </span>
         ),
       },
@@ -415,6 +451,29 @@ function StockAdjustmentContent() {
                 ))}
               </SelectContent>
             </Select>
+            <Select
+              items={TRANSACTION_TYPE_ITEMS}
+              value={transactionTypeFilter}
+              onValueChange={(value: string | null) => {
+                if (!value) return
+                setTransactionTypeFilter(value)
+                setPage(0)
+              }}
+            >
+              <SelectTrigger
+                aria-label="Filter by transaction type"
+                className="w-full sm:w-48"
+              >
+                <SelectValue placeholder="Transaction type" />
+              </SelectTrigger>
+              <SelectContent>
+                {TRANSACTION_TYPE_ITEMS.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <DateRangePicker
               value={dateRange}
               onValueChange={(value) => {
@@ -426,7 +485,7 @@ function StockAdjustmentContent() {
               className="w-full sm:w-64"
             />
             <SearchInput
-              placeholder="Search reference, document no. or remarks..."
+              placeholder="Search reference, branch, godown or remarks..."
               defaultValue={search}
               onChange={(value) => {
                 setSearch(value)
@@ -472,6 +531,7 @@ function StockAdjustmentContent() {
                 search ||
                 statusFilter !== "ALL" ||
                 directionFilter !== "ALL" ||
+                transactionTypeFilter !== "ALL" ||
                 godownUuid ||
                 dateRange.from ||
                 dateRange.to

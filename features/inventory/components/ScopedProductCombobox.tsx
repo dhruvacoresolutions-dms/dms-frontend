@@ -9,7 +9,10 @@ import {
   useDebouncedValue,
   useScopedProducts,
 } from "../hooks/use-scoped-products"
-import type { ScopedProduct } from "../api/inventory.types"
+import type {
+  ScopedProduct,
+  ScopedProductSearchBy,
+} from "../api/inventory.types"
 
 type Props = {
   companyUuid: string
@@ -24,6 +27,15 @@ type Props = {
   disabled?: boolean
   placeholder?: string
   size?: number
+  /** Field the backend should match: ALL (default), NAME, CODE or MRP. */
+  searchBy?: ScopedProductSearchBy
+}
+
+const SEARCH_PLACEHOLDERS: Record<ScopedProductSearchBy, string> = {
+  ALL: "Search by name, MRP or code...",
+  NAME: "Search by product name...",
+  CODE: "Search by product code...",
+  MRP: "Search by MRP...",
 }
 
 function formatCurrency(value?: number | null) {
@@ -58,6 +70,7 @@ export function ScopedProductCombobox({
   disabled,
   placeholder = "Select product...",
   size = 20,
+  searchBy = "ALL",
 }: Props) {
   const [search, setSearch] = React.useState("")
   const debouncedSearch = useDebouncedValue(search, 300)
@@ -71,7 +84,7 @@ export function ScopedProductCombobox({
     {
       godown: godownUuid ?? undefined,
       search: debouncedSearch || undefined,
-      searchBy: "ALL",
+      searchBy,
       page: 0,
       size,
     },
@@ -122,7 +135,7 @@ export function ScopedProductCombobox({
       }
       clearLabel="Clear product"
       placeholder={godownUuid ? placeholder : "Select a godown first"}
-      searchPlaceholder="Search by name or code..."
+      searchPlaceholder={SEARCH_PLACEHOLDERS[searchBy]}
       onSearchChange={setSearch}
     />
   )
