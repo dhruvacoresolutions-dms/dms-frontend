@@ -145,6 +145,39 @@ export async function getGeographyImportResultsCsv(companyUuid: string, jobUuid:
   return data
 }
 
+// ── Address options (godown cascading) ──────────────────────────────────────
+// Backend: GET /api/v1/companies/{companyUuid}/geographies/address-options
+// Used by the godown form for cascading state/city selects. Returns active
+// geography nodes; CITY maps to REGION nodes, parentUuid = state UUID.
+
+export type AddressOptionParams = {
+  type: "COUNTRY" | "STATE" | "CITY"
+  parentUuid?: string
+  search?: string
+  page?: number
+  size?: number
+}
+
+export async function getAddressOptions(
+  companyUuid: string,
+  params: AddressOptionParams
+) {
+  const resolved = companyHeader(companyUuid)
+  const { data } = await apiClient.get<
+    ApiSuccessResponse<PageResponse<GeographyResponse>>
+  >(`${baseUrl(companyUuid)}/address-options`, {
+    params: {
+      type: params.type,
+      parentUuid: params.parentUuid || undefined,
+      search: params.search || undefined,
+      page: params.page ?? 0,
+      size: params.size ?? 100,
+    },
+    headers: { "X-Company-Context": resolved },
+  })
+  return data.data
+}
+
 // ── Master Data Export ───────────────────────────────────────────────────────
 // Backend: GET /api/v1/companies/{companyUuid}/geographies/export?format=csv|xlsx
 // (Master Data Export folder). Requires GEOGRAPHY_EXPORT. Returns a file

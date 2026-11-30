@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect } from "react"
-import { useForm } from "react-hook-form"
+import { useEffect, useMemo } from "react"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Building2, Info } from "lucide-react"
 
@@ -16,6 +17,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox"
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Badge } from "@/components/ui/badge"
@@ -34,6 +43,8 @@ import {
 import { useGodown } from "../hooks/use-godown"
 import { useCreateGodown } from "../hooks/use-create-godown"
 import { useUpdateGodown } from "../hooks/use-update-godown"
+import { getAddressOptions } from "@/features/geographies/api/geography.api"
+import { StateCombobox } from "@/components/common/StateCombobox"
 import type { CreateGodownRequest, UpdateGodownRequest } from "../api/inventory.types"
 
 const godownSchema = z.object({
@@ -85,9 +96,7 @@ type Props = {
   onOpenChange: (open: boolean) => void
   companyUuid: string
   distributorUuid: string
-  /** Set to edit; omit to create. */
   godownUuid?: string | null
-  /** Distributor admins may only edit address/contact fields. */
   isDistributorUser?: boolean
 }
 
@@ -113,11 +122,48 @@ export function GodownFormDialog({
     handleSubmit,
     reset,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<GodownFormValues>({
     resolver: zodResolver(godownSchema),
     defaultValues: emptyValues(),
   })
+
+  const stateValue = useWatch({ control, name: "state" })
+  const cityValue = useWatch({ control, name: "city" })
+
+  const statesQuery = useQuery({
+    queryKey: ["geography", "address-options", "STATE", companyUuid],
+    queryFn: () => getAddressOptions(companyUuid, { type: "STATE", size: 100 }),
+    enabled: open,
+    staleTime: 5 * 60 * 1000,
+  })
+  const states = useMemo(() => statesQuery.data?.content ?? [], [statesQuery.data?.content])
+  const stateOptions = useMemo(
+    () => states.map((item) => ({ value: item.name, uuid: item.geographyUuid })),
+    [states]
+  )
+  const useCascadingState = stateOptions.length > 0
+  const selectedStateUuid = useMemo(
+    () => states.find((item) => item.name === stateValue)?.geographyUuid,
+    [states, stateValue]
+  )
+
+  const citiesQuery = useQuery({
+    queryKey: ["geography", "address-options", "CITY", companyUuid, selectedStateUuid],
+    queryFn: () =>
+      getAddressOptions(companyUuid, {
+        type: "CITY",
+        parentUuid: selectedStateUuid,
+        size: 100,
+      }),
+    enabled: open && !!selectedStateUuid,
+    staleTime: 5 * 60 * 1000,
+  })
+  const cities = useMemo(() => citiesQuery.data?.content ?? [], [citiesQuery.data?.content])
+  const cityOptions = useMemo(() => cities.map((item) => item.name), [cities])
+
+  const useCascadingCity = !!selectedStateUuid && cityOptions.length > 0
 
   useEffect(() => {
     if (!open) return
@@ -161,6 +207,7 @@ export function GodownFormDialog({
       postalCode: values.postalCode.trim(),
       contactNumber: values.contactNumber.trim(),
       contactPerson: values.contactPerson.trim(),
+      country: "IN",
     }
 
     if (isEdit) {
@@ -170,13 +217,11 @@ export function GodownFormDialog({
         version: godown.version,
       }
 
-      // Distributor admins may only change the address/contact block. Omitting
-      // the protected fields keeps the stored code, name, branch and flags.
       const input: UpdateGodownRequest = isDistributorUser
         ? base
         : {
             ...base,
-            godownCode: values.godownCode.trim().toUpperCase(),
+            godownCode: values.godownCode.trim().toUpperCase() || godown.godownCode,
             godownName: values.godownName.trim(),
             isDefault: values.isDefault,
             isSalesman: values.isSalesman,
@@ -201,6 +246,9 @@ export function GodownFormDialog({
     const input: CreateGodownRequest = {
       ...shared,
       godownName: values.godownName.trim(),
+      godownCode: values.godownCode.trim()
+        ? values.godownCode.trim().toUpperCase()
+        : undefined,
       ...(isDistributorUser
         ? {}
         : { isDefault: values.isDefault, isSalesman: values.isSalesman }),
@@ -229,7 +277,7 @@ export function GodownFormDialog({
           <DialogDescription>
             {isEdit
               ? "Update the godown address and contact details."
-              : "Godown codes are generated automatically. Country is fixed to India."}
+              : "Godown codes are generated automatically if left blank. Country is fixed to India."}
           </DialogDescription>
         </DialogHeader>
 
@@ -253,16 +301,14 @@ export function GodownFormDialog({
 
           {!isDistributorUser ? (
             <FieldGroup className="grid gap-4 sm:grid-cols-2">
-              {isEdit ? (
-                <FormTextField
-                  control={control}
-                  name="godownCode"
-                  label={requiredLabel("Godown code")}
-                  placeholder="Enter code"
-                  disabled={isPending}
-                  maxLength={30}
-                />
-              ) : null}
+              <FormTextField
+                control={control}
+                name="godownCode"
+                label="Godown code (optional)"
+                placeholder="Leave blank to generate"
+                disabled={isPending}
+                maxLength={30}
+              />
               <FormTextField
                 control={control}
                 name="godownName"
@@ -297,20 +343,67 @@ export function GodownFormDialog({
               placeholder="Enter address line 3"
               disabled={isPending}
             />
-            <FormTextField
-              control={control}
-              name="city"
-              label={requiredLabel("City")}
-              placeholder="Enter city"
-              disabled={isPending}
-            />
-            <FormTextField
-              control={control}
-              name="state"
-              label={requiredLabel("State")}
-              placeholder="Enter state"
-              disabled={isPending}
-            />
+            {useCascadingState ? (
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-medium">
+                  {requiredLabel("State")}
+                </label>
+                <StateCombobox
+                  value={stateValue}
+                  onValueChange={(value: string) => {
+                    setValue("state", value, { shouldValidate: true })
+                    setValue("city", "", { shouldValidate: false })
+                  }}
+                  placeholder="Select state"
+                  disabled={isPending || statesQuery.isLoading}
+                  hasError={!!errors.state}
+                />
+              </div>
+            ) : (
+              <FormTextField
+                control={control}
+                name="state"
+                label={requiredLabel("State")}
+                placeholder="Enter state"
+                disabled={isPending}
+              />
+            )}
+            {useCascadingCity ? (
+              <div className="flex flex-col gap-1">
+                <label className="text-sm font-medium">
+                  {requiredLabel("City")}
+                </label>
+                <Combobox
+                  items={cityOptions}
+                  value={cityValue || null}
+                  onValueChange={(value: string | null) => {
+                    if (!value) return
+                    setValue("city", value, { shouldValidate: true })
+                  }}
+                  disabled={isPending || citiesQuery.isLoading}
+                >
+                  <ComboboxInput placeholder="Select city" />
+                  <ComboboxContent>
+                    <ComboboxEmpty>No city found.</ComboboxEmpty>
+                    <ComboboxList>
+                      {(item: string) => (
+                        <ComboboxItem key={item} value={item}>
+                          {item}
+                        </ComboboxItem>
+                      )}
+                    </ComboboxList>
+                  </ComboboxContent>
+                </Combobox>
+              </div>
+            ) : (
+              <FormTextField
+                control={control}
+                name="city"
+                label={requiredLabel("City")}
+                placeholder="Enter city"
+                disabled={isPending}
+              />
+            )}
             <FormTextField
               control={control}
               name="postalCode"
