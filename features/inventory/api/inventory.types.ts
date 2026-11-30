@@ -250,6 +250,8 @@ export type ScopedProduct = {
   name: string
   distributorProductCode?: string | null
   mrp?: number | null
+  /** Distributor purchase rate / PTD effective on the document date (nullable). */
+  purchaseRate?: number | null
 }
 
 export type ScopedProductSearchParams = {

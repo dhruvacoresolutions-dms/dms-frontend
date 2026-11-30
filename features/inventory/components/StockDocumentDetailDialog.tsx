@@ -136,7 +136,7 @@ export function StockDocumentDetailDialog({
               />
               <DetailField
                 icon={<FileText className="size-3.5" />}
-                label="Document number"
+                label={isAdjustment ? "User reference no." : "Document number"}
                 value={document.documentNumber ?? "—"}
               />
               {isAdjustment ? (
@@ -219,6 +219,7 @@ export function StockDocumentDetailDialog({
                     <th className="px-3 py-2 text-left font-medium">Batch</th>
                     <th className="px-3 py-2 text-left font-medium">Type</th>
                     <th className="px-3 py-2 text-right font-medium">Qty</th>
+                    <th className="px-3 py-2 text-right font-medium">MRP</th>
                     <th className="px-3 py-2 text-right font-medium">Rate</th>
                     <th className="px-3 py-2 text-right font-medium">Gross</th>
                   </tr>
@@ -261,6 +262,15 @@ export function StockDocumentDetailDialog({
                         {formatQuantity(line.quantity)}
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">
+                        {line.mrp != null
+                          ? new Intl.NumberFormat("en-IN", {
+                              style: "currency",
+                              currency: "INR",
+                              maximumFractionDigits: 2,
+                            }).format(line.mrp)
+                          : "—"}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
                         {line.purchaseRate != null
                           ? new Intl.NumberFormat("en-IN", {
                               style: "currency",
@@ -283,7 +293,7 @@ export function StockDocumentDetailDialog({
                   {(document.lines ?? []).length === 0 ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
                         className="px-3 py-6 text-center text-sm text-muted-foreground"
                       >
                         No lines on this document.

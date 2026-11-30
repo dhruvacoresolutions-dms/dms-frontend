@@ -26,6 +26,29 @@ export function formatQuantity(value?: number | null): string {
   }).format(value)
 }
 
+export function formatCurrency(value?: number | null): string {
+  if (value == null || Number.isNaN(value)) return "—"
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(value)
+}
+
+/**
+ * Backend business date is Asia/Kolkata (`dms.business-time-zone`). A browser
+ * in a timezone ahead of IST could otherwise default to "tomorrow" and be
+ * rejected with "must be a date in the past or in the present".
+ */
+export function businessDateToday(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}
+
 export function documentDate(document: StockDocument): string | undefined {
   return (
     document.documentDate ??
