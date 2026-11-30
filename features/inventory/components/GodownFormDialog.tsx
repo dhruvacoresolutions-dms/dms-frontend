@@ -300,27 +300,36 @@ export function GodownFormDialog({
           ) : null}
 
           {!isDistributorUser ? (
-            <FieldGroup className="grid gap-4 sm:grid-cols-2">
-              <FormTextField
-                control={control}
-                name="godownCode"
-                label="Godown code (optional)"
-                placeholder="Leave blank to generate"
-                disabled={isPending}
-                maxLength={30}
-              />
-              <FormTextField
-                control={control}
-                name="godownName"
-                label={requiredLabel("Godown name")}
-                placeholder="Enter godown name"
-                disabled={isPending}
-                className={isEdit ? undefined : "sm:col-span-2"}
-              />
-            </FieldGroup>
+            <section className="space-y-3">
+              <h3 className="text-sm font-semibold text-muted-foreground">
+                Identity
+              </h3>
+              <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                <FormTextField
+                  control={control}
+                  name="godownCode"
+                  label="Godown code (optional)"
+                  placeholder="Leave blank to generate"
+                  disabled={isPending}
+                  maxLength={30}
+                />
+                <FormTextField
+                  control={control}
+                  name="godownName"
+                  label={requiredLabel("Godown name")}
+                  placeholder="Enter godown name"
+                  disabled={isPending}
+                  className={isEdit ? undefined : "sm:col-span-2"}
+                />
+              </FieldGroup>
+            </section>
           ) : null}
 
-          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground">
+              Address
+            </h3>
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <FormTextField
               control={control}
               name="addressLine1"
@@ -413,6 +422,14 @@ export function GodownFormDialog({
               maxLength={6}
               inputMode="numeric"
             />
+            </FieldGroup>
+          </section>
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground">
+              Contact
+            </h3>
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <FormTextField
               control={control}
               name="contactPerson"
@@ -431,8 +448,14 @@ export function GodownFormDialog({
             />
           </FieldGroup>
 
+          </section>
+
           {!isDistributorUser ? (
-            <div className="grid gap-4 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
+            <section className="space-y-3">
+              <h3 className="text-sm font-semibold text-muted-foreground">
+                Settings
+              </h3>
+              <div className="grid gap-4 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
               <FormSwitchField
                 control={control}
                 name="isDefault"
@@ -448,6 +471,7 @@ export function GodownFormDialog({
                 disabled={isPending}
               />
             </div>
+          </section>
           ) : (
             <p className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
