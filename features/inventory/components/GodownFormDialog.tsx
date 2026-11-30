@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useQuery } from "@tanstack/react-query"
@@ -45,6 +45,7 @@ import { useCreateGodown } from "../hooks/use-create-godown"
 import { useUpdateGodown } from "../hooks/use-update-godown"
 import { getAddressOptions } from "@/features/geographies/api/geography.api"
 import { StateCombobox } from "@/components/common/StateCombobox"
+import { MobileNumberInput } from "@/components/common/MobileNumberInput"
 import type { CreateGodownRequest, UpdateGodownRequest } from "../api/inventory.types"
 
 const godownSchema = z.object({
@@ -437,14 +438,30 @@ export function GodownFormDialog({
               placeholder="Enter contact person"
               disabled={isPending}
             />
-            <FormTextField
+            <Controller
               control={control}
               name="contactNumber"
-              label={requiredLabel("Contact number")}
-              placeholder="Enter 10-digit mobile number"
-              disabled={isPending}
-              maxLength={10}
-              inputMode="tel"
+              render={({ field, fieldState }) => (
+                <div className="flex flex-col gap-1">
+                  <label className="text-sm font-medium">
+                    {requiredLabel("Contact number")}
+                  </label>
+                  <MobileNumberInput
+                    id={field.name}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                    disabled={isPending}
+                    hasError={!!fieldState.error}
+                    placeholder="Enter 10-digit mobile number"
+                  />
+                  {fieldState.error ? (
+                    <p className="text-xs text-destructive">
+                      {fieldState.error.message}
+                    </p>
+                  ) : null}
+                </div>
+              )}
             />
           </FieldGroup>
 
