@@ -324,7 +324,6 @@ function GodownWarehouseContent() {
         onOpenChange={setCreateOpen}
         companyUuid={companyUuid}
         distributorUuid={distributorUuid ?? ""}
-        isDistributorUser={isDistributorUser}
       />
       <GodownFormDialog
         open={!!editingUuid}
@@ -332,7 +331,6 @@ function GodownWarehouseContent() {
         companyUuid={companyUuid}
         distributorUuid={distributorUuid ?? ""}
         godownUuid={editingUuid}
-        isDistributorUser={isDistributorUser}
       />
 
       <ConfirmDialog
