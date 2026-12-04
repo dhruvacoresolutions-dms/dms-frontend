@@ -34,7 +34,6 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { ConfirmDialog } from "@/components/common/ConfirmDialog"
 import {
-  FormDateField,
   FormTextareaField,
   FormTextField,
   requiredLabel,
@@ -44,13 +43,15 @@ import { applyApiFieldErrors } from "@/lib/api/form-errors"
 import { useAvailableQuantity } from "../hooks/use-available-quantity"
 import { useCreateStockAdjustment } from "../hooks/use-create-stock-adjustment"
 import { useStockAdjustmentReasons } from "../hooks/use-stock-adjustment-reasons"
-import { useDistributor } from "@/features/distributors/hooks/use-distributor"
-import { useGodown } from "../hooks/use-godown"
+import { useGodowns } from "../hooks/use-godowns"
+import { useDistributorBranches } from "@/features/distributors/hooks/use-distributor-branches"
+import { useAuthStore } from "@/stores/auth-store"
 import { GodownCombobox } from "./GodownCombobox"
 import { ScopedProductCombobox } from "./ScopedProductCombobox"
 import { StockTypeSelect } from "./stock-type-select"
 import {
   businessDateToday,
+  formatDate,
   formatCurrency,
   stockTypeName,
 } from "./inventory-format"
@@ -198,7 +199,6 @@ export function StockAdjustmentFormDialog({
   const [discardOpen, setDiscardOpen] = useState(false)
   const createMutation = useCreateStockAdjustment(companyUuid, distributorUuid)
   const reasonsQuery = useStockAdjustmentReasons(companyUuid, distributorUuid)
-  const distributorQuery = useDistributor(companyUuid, distributorUuid)
 
   const reasonOptions = useMemo(() => {
     const reasons = reasonsQuery.data?.length
@@ -227,16 +227,50 @@ export function StockAdjustmentFormDialog({
 
   const godownUuid = useWatch({ control, name: "godownUuid" })
   const transactionType = useWatch({ control, name: "transactionType" })
+  const adjustmentDate = useWatch({ control, name: "adjustmentDate" })
   const lines = useWatch({ control, name: "lines" })
   const direction = directionFor(transactionType)
 
-  const { data: godown } = useGodown(
+  /**
+   * The branch belongs to the distributor in scope — the logged-in
+   * distributor for distributor logins — so it is loaded once and shown
+   * read-only for the whole document, independent of the godown picked.
+   *
+   * Distributor logins are denied the branches API (403), so they read the
+   * same branch code off that distributor's godowns instead.
+   */
+  const isDistributorUser = useAuthStore(
+    (state) => state.session?.user?.actorType === "DISTRIBUTOR_USER"
+  )
+  const branchesQuery = useDistributorBranches(
     companyUuid,
     distributorUuid,
-    godownUuid ?? ""
+    { page: 0, size: 50 },
+    { enabled: !isDistributorUser }
   )
-  const branchCode =
-    godown?.branchCode ?? godown?.distributorBranchCode ?? "—"
+  const godownsQuery = useGodowns(
+    companyUuid,
+    distributorUuid,
+    { status: "ACTIVE", page: 0, size: 100 },
+    { enabled: !isDistributorUser }
+  )
+
+  const branchCode = useMemo(() => {
+    const branches = branchesQuery.data?.content ?? []
+    const branch =
+      branches.find((item) => item.isPrimary) ??
+      branches.find((item) => item.status === "ACTIVE") ??
+      branches[0]
+    if (branch?.branchCode) return branch.branchCode
+
+    const godowns = godownsQuery.data?.content ?? []
+    const godown =
+      godowns.find((item) => item.isMain) ??
+      godowns.find((item) => item.isDefault) ??
+      godowns[0]
+    return godown?.branchCode ?? godown?.distributorBranchCode ?? "—"
+  }, [branchesQuery.data?.content, godownsQuery.data?.content])
+  const branchCodeLoading = branchesQuery.isLoading || godownsQuery.isLoading
 
   const [draft, setDraft] = useState<Draft>({
     product: null,
@@ -430,34 +464,24 @@ export function StockAdjustmentFormDialog({
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Field>
-                  <FieldLabel>Distributor</FieldLabel>
-                  <Input
-                    readOnly
-                    className="bg-muted/40"
-                    value={
-                      distributorQuery.data
-                        ? `${distributorQuery.data.distributorCode} · ${distributorQuery.data.distributorName}`
-                        : distributorQuery.isLoading
-                          ? "Loading…"
-                          : "—"
-                    }
-                  />
-                </Field>
-                <Field>
                   <FieldLabel>Distributor branch code</FieldLabel>
                   <Input
                     readOnly
                     className="bg-muted/40"
-                    value={branchCode}
-                    placeholder="Populated from godown"
+                    value={branchCodeLoading ? "Loading…" : branchCode}
+                    placeholder="Loaded from distributor"
                   />
                 </Field>
-                <FormDateField
-                  control={control}
-                  name="adjustmentDate"
-                  label={requiredLabel("Date")}
-                  disableFuture
-                />
+                <Field>
+                  <FieldLabel>Date</FieldLabel>
+                  <Input
+                    readOnly
+                    aria-label="Adjustment date"
+                    className="bg-muted/40"
+                    value={formatDate(adjustmentDate)}
+                    placeholder="Today"
+                  />
+                </Field>
                 <Controller
                   control={control}
                   name="transactionType"
@@ -525,7 +549,7 @@ export function StockAdjustmentFormDialog({
                   render={({ field, fieldState }) => (
                     <Field>
                       <FieldLabel>
-                        {requiredLabel("Stock type (default for new products)")}
+                        {requiredLabel("Stock Type From")}
                       </FieldLabel>
                       <StockTypeSelect
                         companyUuid={companyUuid}
@@ -559,7 +583,6 @@ export function StockAdjustmentFormDialog({
                     className="bg-muted/40 text-muted-foreground"
                   />
                 </Field>
-                <div className="hidden lg:block" />
                 <FormTextareaField
                   control={control}
                   name="remarks"
@@ -567,7 +590,7 @@ export function StockAdjustmentFormDialog({
                   placeholder="Optional notes for this adjustment"
                   rows={2}
                   maxLength={1000}
-                  className="sm:col-span-2 lg:col-span-3"
+                  className="lg:col-span-2"
                 />
               </div>
             </section>
@@ -606,7 +629,7 @@ export function StockAdjustmentFormDialog({
                     </Select>
                   </Field>
                 </div>
-                <div className="lg:col-span-4">
+                <div className="lg:col-span-7">
                   <Field>
                     <FieldLabel>{requiredLabel("Product search")}</FieldLabel>
                     <ScopedProductCombobox
@@ -627,18 +650,7 @@ export function StockAdjustmentFormDialog({
                 </div>
                 <div className="lg:col-span-3">
                   <Field>
-                    <FieldLabel>Product name</FieldLabel>
-                    <Input
-                      readOnly
-                      className="bg-muted/40"
-                      value={draft.product?.name ?? ""}
-                      placeholder="Selected product"
-                    />
-                  </Field>
-                </div>
-                <div className="lg:col-span-3">
-                  <Field>
-                    <FieldLabel>{requiredLabel("Stock type")}</FieldLabel>
+                    <FieldLabel>{requiredLabel("Stock Type To")}</FieldLabel>
                     <StockTypeSelect
                       companyUuid={companyUuid}
                       distributorUuid={distributorUuid}

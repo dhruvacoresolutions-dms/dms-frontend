@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useQuery } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { Building2, Info } from "lucide-react"
+import { Building2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -98,16 +98,18 @@ type Props = {
   companyUuid: string
   distributorUuid: string
   godownUuid?: string | null
-  isDistributorUser?: boolean
 }
 
+/**
+ * Identical form for company admins and distributor admins — the same
+ * identity, address, contact and settings fields are always shown.
+ */
 export function GodownFormDialog({
   open,
   onOpenChange,
   companyUuid,
   distributorUuid,
   godownUuid,
-  isDistributorUser = false,
 }: Props) {
   const isEdit = !!godownUuid
   const { data: godown, isLoading: isDetailLoading } = useGodown(
@@ -213,20 +215,14 @@ export function GodownFormDialog({
 
     if (isEdit) {
       if (!godown) return
-      const base: UpdateGodownRequest = {
+      const input: UpdateGodownRequest = {
         ...shared,
+        godownCode: values.godownCode.trim().toUpperCase() || godown.godownCode,
+        godownName: values.godownName.trim(),
+        isDefault: values.isDefault,
+        isSalesman: values.isSalesman,
         version: godown.version,
       }
-
-      const input: UpdateGodownRequest = isDistributorUser
-        ? base
-        : {
-            ...base,
-            godownCode: values.godownCode.trim().toUpperCase() || godown.godownCode,
-            godownName: values.godownName.trim(),
-            isDefault: values.isDefault,
-            isSalesman: values.isSalesman,
-          }
 
       updateMutation.mutate(
         { godownUuid: godownUuid as string, input },
@@ -250,9 +246,8 @@ export function GodownFormDialog({
       godownCode: values.godownCode.trim()
         ? values.godownCode.trim().toUpperCase()
         : undefined,
-      ...(isDistributorUser
-        ? {}
-        : { isDefault: values.isDefault, isSalesman: values.isSalesman }),
+      isDefault: values.isDefault,
+      isSalesman: values.isSalesman,
     }
 
     createMutation.mutate(input, {
@@ -300,31 +295,29 @@ export function GodownFormDialog({
             </div>
           ) : null}
 
-          {!isDistributorUser ? (
-            <section className="space-y-3">
-              <h3 className="text-sm font-semibold text-muted-foreground">
-                Identity
-              </h3>
-              <FieldGroup className="grid gap-4 sm:grid-cols-2">
-                <FormTextField
-                  control={control}
-                  name="godownCode"
-                  label="Godown code (optional)"
-                  placeholder="Leave blank to generate"
-                  disabled={isPending}
-                  maxLength={30}
-                />
-                <FormTextField
-                  control={control}
-                  name="godownName"
-                  label={requiredLabel("Godown name")}
-                  placeholder="Enter godown name"
-                  disabled={isPending}
-                  className={isEdit ? undefined : "sm:col-span-2"}
-                />
-              </FieldGroup>
-            </section>
-          ) : null}
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground">
+              Identity
+            </h3>
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+              <FormTextField
+                control={control}
+                name="godownCode"
+                label="Godown code (optional)"
+                placeholder="Leave blank to generate"
+                disabled={isPending}
+                maxLength={30}
+              />
+              <FormTextField
+                control={control}
+                name="godownName"
+                label={requiredLabel("Godown name")}
+                placeholder="Enter godown name"
+                disabled={isPending}
+                className={isEdit ? undefined : "sm:col-span-2"}
+              />
+            </FieldGroup>
+          </section>
 
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-muted-foreground">
@@ -467,12 +460,11 @@ export function GodownFormDialog({
 
           </section>
 
-          {!isDistributorUser ? (
-            <section className="space-y-3">
-              <h3 className="text-sm font-semibold text-muted-foreground">
-                Settings
-              </h3>
-              <div className="grid gap-4 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground">
+              Settings
+            </h3>
+            <div className="grid gap-4 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
               <FormSwitchField
                 control={control}
                 name="isDefault"
@@ -489,14 +481,6 @@ export function GodownFormDialog({
               />
             </div>
           </section>
-          ) : (
-            <p className="flex items-start gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              As a distributor administrator you can edit the address and
-              contact fields only. The godown name, code, branch and flags are
-              managed by the company.
-            </p>
-          )}
 
           {errors.root?.message ? (
             <p className="text-sm text-destructive">{errors.root.message}</p>
