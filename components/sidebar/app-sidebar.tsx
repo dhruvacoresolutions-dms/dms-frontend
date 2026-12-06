@@ -7,12 +7,14 @@ import { NavOrganization } from "@/components/sidebar/nav-organization"
 import { NavAccessControl } from "@/components/sidebar/nav-access-control"
 import { NavProductPricing } from "@/components/sidebar/nav-product-pricing"
 import { NavCompanyCalendar } from "@/components/sidebar/nav-company-calendar"
+import { NavAttendance } from "@/components/sidebar/nav-attendance"
 import { NavSfa } from "@/components/sidebar/nav-sfa"
 import { NavInventory } from "@/components/sidebar/nav-inventory"
 import { CompaniesNav } from "@/components/sidebar/companies-nav"
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar"
 import {
   accessControlNav,
+  attendanceNav,
   companyCalendarNav,
   inventoryNav,
   mainNav,
@@ -33,6 +35,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const productPricingItems = useFilteredMainNav(productPricingNav)
   const companyCalendarItems = useFilteredMainNav(companyCalendarNav)
   const sfaItems = useFilteredMainNav(sfaNav)
+  const attendanceItems = useFilteredMainNav(attendanceNav)
   const inventoryItems = useFilteredMainNav(inventoryNav)
   const { state, isMobile, setOpen } = useSidebar()
 
@@ -96,6 +99,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <NavOrganization items={organizationItems} />
             <NavProductPricing items={productPricingItems} />
             <NavSfa items={sfaItems} />
+            <NavAttendance items={attendanceItems} />
             <NavInventory items={inventoryItems} />
             <NavCompanyCalendar items={companyCalendarItems} />
             <NavAccessControl items={accessControlItems} />

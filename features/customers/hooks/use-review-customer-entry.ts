@@ -31,9 +31,14 @@ export function useReviewCustomerEntry(companyUuid: string) {
       action: CustomerEntryAction
       reason?: string
     }) =>
-      reviewCustomerEntry(companyUuid, customerUuid, kind, entryUuid, action, reason) as Promise<
-        CustomerKycEntry | CustomerBankEntry
-      >,
+      reviewCustomerEntry(
+        companyUuid,
+        customerUuid,
+        kind,
+        entryUuid,
+        action,
+        reason
+      ) as Promise<CustomerKycEntry | CustomerBankEntry>,
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey:
@@ -44,7 +49,9 @@ export function useReviewCustomerEntry(companyUuid: string) {
       queryClient.invalidateQueries({
         queryKey: customerKeys.detail(companyUuid, variables.customerUuid),
       })
-      queryClient.invalidateQueries({ queryKey: customerKeys.lists(companyUuid) })
+      queryClient.invalidateQueries({
+        queryKey: customerKeys.lists(companyUuid),
+      })
     },
   })
 }

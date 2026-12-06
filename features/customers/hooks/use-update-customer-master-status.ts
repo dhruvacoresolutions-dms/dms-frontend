@@ -23,7 +23,8 @@ export function useUpdateCustomerMasterStatus(
       uuid: string
       status: CustomerMasterStatus
       version: number
-    }) => updateCustomerMasterStatus(companyUuid, kind, uuid, { status, version }),
+    }) =>
+      updateCustomerMasterStatus(companyUuid, kind, uuid, { status, version }),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: customerMasterKeys.all(companyUuid),

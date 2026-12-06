@@ -183,7 +183,8 @@ export function CustomerKycSection({
           const entry = row.original
           const actions = REVIEWABLE[entry.status] ?? []
           if (!actions.length && !entry.documentFileUuid) return null
-          const isOwn = !!currentUserUuid && entry.createdBy === currentUserUuid && !isAdmin
+          const isOwn =
+            !!currentUserUuid && entry.createdBy === currentUserUuid && !isAdmin
           return (
             <DropdownMenu>
               <DropdownMenuTrigger

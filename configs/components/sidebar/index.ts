@@ -47,6 +47,7 @@ import {
   MapPinCheck,
   Route,
   UsersRound,
+  Megaphone,
   // Financial Management
   CalendarDays,
   CalendarRange,
@@ -324,6 +325,43 @@ export const mainNav: MainNav = [
   },
 ]
 
+/**
+ * HR attendance administration. The daily list and report accept either the
+ * whole-company (`ADMIN_VIEW`) or direct-reports (`TEAM_VIEW`) scope.
+ */
+export const attendanceNav: MainNav = [
+  {
+    title: "Attendance",
+    url: "/attendance",
+    icon: CalendarCheck,
+    permissions: [
+      PERMISSIONS.ATTENDANCE.ADMIN_VIEW,
+      PERMISSIONS.ATTENDANCE.TEAM_VIEW,
+    ],
+  },
+  {
+    title: "Corrections",
+    url: "/attendance/corrections",
+    icon: ClipboardCheck,
+    permission: PERMISSIONS.ATTENDANCE.CORRECTION_MANAGE,
+  },
+  {
+    title: "Attendance Report",
+    url: "/attendance/report",
+    icon: BarChart3,
+    permissions: [
+      PERMISSIONS.ATTENDANCE.ADMIN_VIEW,
+      PERMISSIONS.ATTENDANCE.TEAM_VIEW,
+    ],
+  },
+  {
+    title: "Shifts",
+    url: "/attendance/shifts",
+    icon: CalendarRange,
+    permission: PERMISSIONS.ATTENDANCE.SHIFT_VIEW,
+  },
+]
+
 /** Inventory — distributor godowns and stock documents. */
 export const inventoryNav: MainNav = [
   {
@@ -359,6 +397,12 @@ export const sfaNav: MainNav = [
     url: "/coverage-plans",
     icon: CalendarRange,
     permission: PERMISSIONS.COVERAGE_PLAN.VIEW,
+  },
+  {
+    title: "Campaigns",
+    url: "/campaigns",
+    icon: Megaphone,
+    permission: PERMISSIONS.CAMPAIGN.MANAGE,
   },
 ]
 
@@ -403,6 +447,12 @@ export const primaryNav: MainNav = [
     url: "#",
     icon: Package,
     items: productPricingNav,
+  },
+  {
+    title: "Attendance",
+    url: "#",
+    icon: CalendarCheck,
+    items: flattenNav(attendanceNav),
   },
 ]
 
@@ -648,6 +698,7 @@ const allNav = [
   ...productPricingNav,
   ...companyCalendarNav,
   ...sfaNav,
+  ...attendanceNav,
   ...inventoryNav,
   ...flatGroupItems,
 ]

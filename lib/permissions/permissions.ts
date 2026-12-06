@@ -244,6 +244,35 @@ export const PERMISSIONS = {
     MANAGE: "COVERAGE_PLAN_MANAGE",
     APPROVE: "COVERAGE_PLAN_APPROVE",
   },
+  /**
+   * SFA in-app campaigns (`CAMPAIGN` module, migration V60).
+   * - VIEW   SFA feed visibility (employees)
+   * - MANAGE admin create / edit / publish / cancel — also the read
+   *          permission for `GET /api/v1/campaigns`, which is ADMIN_WEB only
+   */
+  CAMPAIGN: {
+    VIEW: "CAMPAIGN_VIEW",
+    MANAGE: "CAMPAIGN_MANAGE",
+  },
+  /**
+   * HRMS attendance administration (`SALES_EXECUTION` module, V61/V62).
+   * Reads accept either ADMIN_VIEW (whole company) or TEAM_VIEW (direct
+   * reports only) — the backend resolves which applies per request.
+   */
+  ATTENDANCE: {
+    /** Read every employee's attendance (HR / admin). */
+    ADMIN_VIEW: "ATTENDANCE_ADMIN_VIEW",
+    /** Read direct reports' attendance only (managers). */
+    TEAM_VIEW: "ATTENDANCE_TEAM_VIEW",
+    /** Read shift definitions and assignments. */
+    SHIFT_VIEW: "ATTENDANCE_SHIFT_VIEW",
+    /** Create / update / deactivate shifts and manage assignments. */
+    SHIFT_MANAGE: "ATTENDANCE_SHIFT_MANAGE",
+    /** Read the correction queue and approve / reject requests. */
+    CORRECTION_MANAGE: "ATTENDANCE_CORRECTION_MANAGE",
+    /** Read and update company attendance settings. */
+    SETTINGS_MANAGE: "ATTENDANCE_SETTINGS_MANAGE",
+  },
   ACCOUNTING_PERIOD: {
     CLOSE: "ACCOUNTING_PERIOD_CLOSE",
     REOPEN: "ACCOUNTING_PERIOD_REOPEN",

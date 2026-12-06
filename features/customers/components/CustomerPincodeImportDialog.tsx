@@ -30,7 +30,9 @@ export function CustomerPincodeImportDialog({
       dropzoneDescription="CSV or XLSX up to 10 MB"
       accept=".csv,.xlsx"
       templateFileName="customer-pincode-mappings-template"
-      getTemplate={(format) => getCustomerPincodeImportTemplate(companyUuid, format)}
+      getTemplate={(format) =>
+        getCustomerPincodeImportTemplate(companyUuid, format)
+      }
       uploadFn={(file) => uploadCustomerPincodeImport(companyUuid, file)}
     />
   )

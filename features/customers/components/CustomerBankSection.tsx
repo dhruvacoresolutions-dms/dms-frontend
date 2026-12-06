@@ -74,10 +74,12 @@ export function CustomerBankSection({
   customerUuid,
   canAdd,
 }: Props) {
-  const { data: entries, isLoading, error, refetch } = useCustomerBankEntries(
-    companyUuid,
-    customerUuid
-  )
+  const {
+    data: entries,
+    isLoading,
+    error,
+    refetch,
+  } = useCustomerBankEntries(companyUuid, customerUuid)
   const { has } = usePermission()
   const currentUserUuid = useAuthStore((s) => s.session?.user?.userUuid)
   const canReview = has(PERMISSIONS.CUSTOMER.APPROVE)
@@ -199,7 +201,8 @@ export function CustomerBankSection({
           const entry = row.original
           const actions = REVIEWABLE[entry.status] ?? []
           if (!actions.length) return null
-          const isOwn = !!currentUserUuid && entry.createdBy === currentUserUuid && !isAdmin
+          const isOwn =
+            !!currentUserUuid && entry.createdBy === currentUserUuid && !isAdmin
           return (
             <DropdownMenu>
               <DropdownMenuTrigger

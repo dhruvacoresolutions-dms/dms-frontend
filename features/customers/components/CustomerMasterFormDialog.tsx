@@ -48,7 +48,10 @@ const schema = z
     code: requiredCode("Code", 50),
     name: requiredName("Name", 150),
     description: optionalText("Description", 500),
-    displayOrder: z.coerce.number().int().min(0, "Display order cannot be negative"),
+    displayOrder: z.coerce
+      .number()
+      .int()
+      .min(0, "Display order cannot be negative"),
     status: z.enum(["ACTIVE", "INACTIVE"]),
     effectiveFrom: z.string().optional(),
     effectiveTo: z.string().optional(),
@@ -115,8 +118,7 @@ export function CustomerMasterFormDialog({
   const { data: lookupTypes } = useCustomerLookupTypes(companyUuid)
 
   const lookupTypeOptions = useMemo(
-    () =>
-      (lookupTypes ?? []).map((t) => ({ value: t.code, label: t.label })),
+    () => (lookupTypes ?? []).map((t) => ({ value: t.code, label: t.label })),
     [lookupTypes]
   )
 
@@ -189,7 +191,12 @@ export function CustomerMasterFormDialog({
 
     const onError = (err: unknown) => {
       applyApiFieldErrors(err, setError)
-      toast.error(getApiErrorMessage(err, `Failed to save ${config.singular.toLowerCase()}`))
+      toast.error(
+        getApiErrorMessage(
+          err,
+          `Failed to save ${config.singular.toLowerCase()}`
+        )
+      )
     }
 
     if (isEdit && master) {
@@ -224,7 +231,11 @@ export function CustomerMasterFormDialog({
           </DialogTitle>
           <DialogDescription>{config.description}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="space-y-5"
+          noValidate
+        >
           <FieldGroup>
             <FieldSet>
               <FieldLegend>Details</FieldLegend>
@@ -334,7 +345,9 @@ export function CustomerMasterFormDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving..." : `Save ${config.singular.toLowerCase()}`}
+              {isPending
+                ? "Saving..."
+                : `Save ${config.singular.toLowerCase()}`}
             </Button>
           </DialogFooter>
         </form>

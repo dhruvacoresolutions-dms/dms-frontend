@@ -1,7 +1,8 @@
 import type { CustomerMasterKind } from "./customer.types"
 
 export const customerKeys = {
-  all: (companyUuid: string) => ["companies", companyUuid, "customers"] as const,
+  all: (companyUuid: string) =>
+    ["companies", companyUuid, "customers"] as const,
   lists: (companyUuid: string) =>
     [...customerKeys.all(companyUuid), "list"] as const,
   list: (companyUuid: string, params?: Record<string, unknown>) =>
@@ -15,7 +16,11 @@ export const customerKeys = {
   pendingApproval: (companyUuid: string, params?: Record<string, unknown>) =>
     [...customerKeys.pendingApprovals(companyUuid), params] as const,
   countList: (companyUuid: string, lifecycleStatus?: string) =>
-    [...customerKeys.lists(companyUuid), "count", lifecycleStatus ?? "ALL"] as const,
+    [
+      ...customerKeys.lists(companyUuid),
+      "count",
+      lifecycleStatus ?? "ALL",
+    ] as const,
   details: (companyUuid: string) =>
     [...customerKeys.all(companyUuid), "detail"] as const,
   detail: (companyUuid: string, customerUuid: string) =>
@@ -35,6 +40,13 @@ export const customerKeys = {
     ] as const,
   duplicate: (companyUuid: string, params?: Record<string, unknown>) =>
     [...customerKeys.all(companyUuid), "duplicate", params] as const,
+  /** Customer bulk import jobs (`/customers/imports`). */
+  imports: (companyUuid: string) =>
+    [...customerKeys.all(companyUuid), "imports"] as const,
+  importList: (companyUuid: string, params?: Record<string, unknown>) =>
+    [...customerKeys.imports(companyUuid), "list", params] as const,
+  importDetail: (companyUuid: string, jobUuid: string) =>
+    [...customerKeys.imports(companyUuid), "detail", jobUuid] as const,
 } as const
 
 export const customerMasterKeys = {
@@ -55,10 +67,8 @@ export const customerMasterKeys = {
     [...customerMasterKeys.all(companyUuid), kind, "detail"] as const,
   detail: (companyUuid: string, kind: CustomerMasterKind, uuid: string) =>
     [...customerMasterKeys.details(companyUuid, kind), uuid] as const,
-  options: (
-    companyUuid: string,
-    params?: Record<string, unknown>
-  ) => [...customerMasterKeys.all(companyUuid), "options", params] as const,
+  options: (companyUuid: string, params?: Record<string, unknown>) =>
+    [...customerMasterKeys.all(companyUuid), "options", params] as const,
 } as const
 
 export const customerPincodeKeys = {

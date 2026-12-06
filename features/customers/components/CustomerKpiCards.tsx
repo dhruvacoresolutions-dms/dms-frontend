@@ -33,8 +33,7 @@ export function CustomerKpiCards({ counts, isLoading }: Props) {
       label: "Total customers",
       hint: "All lifecycle states",
       icon: UsersRound,
-      iconClass:
-        "bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300",
+      iconClass: "bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300",
       value: counts.total,
     },
     {
@@ -86,7 +85,7 @@ export function CustomerKpiCards({ counts, isLoading }: Props) {
               {isLoading ? (
                 <Skeleton className="h-5 w-10" />
               ) : (
-                <p className="text-lg font-semibold leading-none tabular-nums">
+                <p className="text-lg leading-none font-semibold tabular-nums">
                   {kpi.value.toLocaleString()}
                 </p>
               )}

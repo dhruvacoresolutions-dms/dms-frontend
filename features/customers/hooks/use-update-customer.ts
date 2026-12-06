@@ -17,7 +17,9 @@ export function useUpdateCustomer(companyUuid: string) {
       input: UpdateCustomerRequest
     }) => updateCustomer(companyUuid, customerUuid, input),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: customerKeys.lists(companyUuid) })
+      queryClient.invalidateQueries({
+        queryKey: customerKeys.lists(companyUuid),
+      })
       queryClient.invalidateQueries({
         queryKey: customerKeys.detail(companyUuid, variables.customerUuid),
       })

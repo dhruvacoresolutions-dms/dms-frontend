@@ -52,7 +52,9 @@ type Props = {
 export function CustomerMasterManager({ companyUuid, config }: Props) {
   const [search, setSearch] = useState("")
   const [status, setStatus] = useState("ALL")
-  const [lookupType, setLookupType] = useState<"ALL" | CustomerLookupType>("ALL")
+  const [lookupType, setLookupType] = useState<"ALL" | CustomerLookupType>(
+    "ALL"
+  )
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -146,7 +148,8 @@ export function CustomerMasterManager({ companyUuid, config }: Props) {
         header: "Parent",
         cell: ({ row }) => {
           const uuid = row.original.parentUuid
-          if (!uuid) return <span className="text-muted-foreground">Top level</span>
+          if (!uuid)
+            return <span className="text-muted-foreground">Top level</span>
           return parentNames.get(uuid) ?? "—"
         },
       })
@@ -197,7 +200,10 @@ export function CustomerMasterManager({ companyUuid, config }: Props) {
           const item = row.original
           return (
             <DropdownMenu>
-              <DropdownMenuTrigger className="cursor-pointer" aria-label="Row actions">
+              <DropdownMenuTrigger
+                className="cursor-pointer"
+                aria-label="Row actions"
+              >
                 <MoreHorizontal className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-auto min-w-40">
@@ -273,7 +279,10 @@ export function CustomerMasterManager({ companyUuid, config }: Props) {
               setPage(0)
             }}
           >
-            <SelectTrigger aria-label="Filter by lookup type" className="w-full sm:w-56">
+            <SelectTrigger
+              aria-label="Filter by lookup type"
+              className="w-full sm:w-56"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="p-2">
@@ -351,17 +360,14 @@ export function CustomerMasterManager({ companyUuid, config }: Props) {
         title="Update status?"
         description={`This will change the ${lower} status.`}
         confirmLabel="Confirm"
-        variant={
-          statusToggle?.status === "ACTIVE" ? "destructive" : "default"
-        }
+        variant={statusToggle?.status === "ACTIVE" ? "destructive" : "default"}
         isLoading={statusMutation.isPending}
         onConfirm={() => {
           if (!statusToggle) return
           statusMutation.mutate(
             {
               uuid: statusToggle.uuid,
-              status:
-                statusToggle.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+              status: statusToggle.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
               version: statusToggle.version,
             },
             {
