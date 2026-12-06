@@ -23,7 +23,9 @@ export function useUpsertCustomerCredit(companyUuid: string) {
       queryClient.invalidateQueries({
         queryKey: customerKeys.detail(companyUuid, variables.customerUuid),
       })
-      queryClient.invalidateQueries({ queryKey: customerKeys.lists(companyUuid) })
+      queryClient.invalidateQueries({
+        queryKey: customerKeys.lists(companyUuid),
+      })
     },
   })
 }

@@ -20,9 +20,12 @@ export function useCustomerLifecycleAction(companyUuid: string) {
       customerUuid: string
       action: CustomerLifecycleAction
       input: CustomerLifecycleRequest
-    }) => applyCustomerLifecycleAction(companyUuid, customerUuid, action, input),
+    }) =>
+      applyCustomerLifecycleAction(companyUuid, customerUuid, action, input),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: customerKeys.lists(companyUuid) })
+      queryClient.invalidateQueries({
+        queryKey: customerKeys.lists(companyUuid),
+      })
       queryClient.invalidateQueries({
         queryKey: customerKeys.detail(companyUuid, variables.customerUuid),
       })

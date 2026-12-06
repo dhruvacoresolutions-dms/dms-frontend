@@ -47,10 +47,7 @@ export function CustomerTypeCombobox({
           onValueChange(null, null)
           return
         }
-        onValueChange(
-          nextId,
-          types.find((t) => t.uuid === nextId) ?? null
-        )
+        onValueChange(nextId, types.find((t) => t.uuid === nextId) ?? null)
       }}
       disabled={disabled}
       options={options}

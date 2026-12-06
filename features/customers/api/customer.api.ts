@@ -132,10 +132,12 @@ export async function checkCustomerDuplicate(
   companyUuid: string,
   params: CustomerDuplicateCheckParams
 ) {
-  const { data } = await apiClient.get<ApiSuccessResponse<CustomerDuplicateCheck>>(
-    `${customersUrl(companyUuid)}/duplicate-check`,
-    { params, headers: headers(companyUuid) }
-  )
+  const { data } = await apiClient.get<
+    ApiSuccessResponse<CustomerDuplicateCheck>
+  >(`${customersUrl(companyUuid)}/duplicate-check`, {
+    params,
+    headers: headers(companyUuid),
+  })
   return data.data
 }
 
@@ -390,17 +392,20 @@ export async function getCustomerClassificationOptions(
 ) {
   const { data } = await apiClient.get<
     ApiSuccessResponse<CustomerClassificationOptions>
-  >(`${companyPath(companyUuid)}/customer-classification-mappings/allowed-options`, {
-    params: {
-      customerTypeUuid: selection.customerTypeUuid,
-      subTypeUuid: selection.subTypeUuid,
-      channelUuid: selection.channelUuid,
-      segmentUuids: selection.segmentUuids,
-      categoryUuids: selection.categoryUuids,
-      classUuid: selection.classUuid,
-    },
-    headers: headers(companyUuid),
-  })
+  >(
+    `${companyPath(companyUuid)}/customer-classification-mappings/allowed-options`,
+    {
+      params: {
+        customerTypeUuid: selection.customerTypeUuid,
+        subTypeUuid: selection.subTypeUuid,
+        channelUuid: selection.channelUuid,
+        segmentUuids: selection.segmentUuids,
+        categoryUuids: selection.categoryUuids,
+        classUuid: selection.classUuid,
+      },
+      headers: headers(companyUuid),
+    }
+  )
   return data.data
 }
 
@@ -494,24 +499,28 @@ export async function exportCustomerPincodeMappings(
   format: "csv" | "xlsx",
   filters?: CustomerPincodeExportFilters
 ) {
-  const { data } = await apiClient.get<Blob>(`${pincodesUrl(companyUuid)}/export`, {
-    headers: headers(companyUuid),
-    params: {
-      format,
-      search: filters?.search || undefined,
-      status:
-        filters?.status && filters.status !== ("ALL" as CustomerPincodeMappingStatus)
-          ? filters.status
-          : undefined,
-      recordStatus:
-        filters?.recordStatus &&
-        filters.recordStatus !== ("ALL" as CustomerPincodeRecordStatus)
-          ? filters.recordStatus
-          : undefined,
-    },
-    responseType: "blob",
-    timeout: 60_000,
-  })
+  const { data } = await apiClient.get<Blob>(
+    `${pincodesUrl(companyUuid)}/export`,
+    {
+      headers: headers(companyUuid),
+      params: {
+        format,
+        search: filters?.search || undefined,
+        status:
+          filters?.status &&
+          filters.status !== ("ALL" as CustomerPincodeMappingStatus)
+            ? filters.status
+            : undefined,
+        recordStatus:
+          filters?.recordStatus &&
+          filters.recordStatus !== ("ALL" as CustomerPincodeRecordStatus)
+            ? filters.recordStatus
+            : undefined,
+      },
+      responseType: "blob",
+      timeout: 60_000,
+    }
+  )
   return data
 }
 
@@ -587,6 +596,103 @@ export async function downloadCustomerPincodeImportOriginal(
 ) {
   const { data } = await apiClient.get<Blob>(
     `${pincodesUrl(companyUuid)}/imports/${jobUuid}/original`,
+    { headers: headers(companyUuid), responseType: "blob" }
+  )
+  return data
+}
+
+// ── Customer bulk import (35-column XLSX) ────────────────────────────────────
+//
+// Unlike the pincode mapping import these routes live on /customers itself.
+// The upload is synchronous: valid rows are created even when other rows fail,
+// so a partial import still answers HTTP 200 with success=false and code
+// VALIDATION_ERROR while `data` carries the counts, status and rowErrors.
+// Drive the UI from data.status (COMPLETED | PARTIAL | FAILED), not success.
+
+export async function getCustomerImportTemplate(companyUuid: string) {
+  const { data } = await apiClient.get<Blob>(
+    `${customersUrl(companyUuid)}/import/template`,
+    { headers: headers(companyUuid), responseType: "blob" }
+  )
+  return data
+}
+
+export type CustomerImportUpload = {
+  result: CustomerImportResult
+  /** Newest job uuid; the upload response itself carries no job reference. */
+  jobUuid?: string
+}
+
+export async function uploadCustomerImport(
+  companyUuid: string,
+  file: File
+): Promise<CustomerImportUpload> {
+  const form = new FormData()
+  form.append("file", file, file.name)
+  const { data } = await apiClient.post<
+    ApiSuccessResponse<CustomerImportResult>
+  >(`${customersUrl(companyUuid)}/import`, form, {
+    headers: headers(companyUuid),
+    // Up to 1000 rows go through the manual-create service one by one.
+    timeout: 120_000,
+  })
+  const result = data.data
+  let jobUuid: string | undefined
+  try {
+    const history = await listCustomerImportHistory(companyUuid, {
+      page: 0,
+      size: 1,
+    })
+    jobUuid = history.content?.[0]?.jobUuid
+  } catch {
+    // Resolving the job reference must never fail the upload itself.
+  }
+  return { result, jobUuid }
+}
+
+export async function listCustomerImportHistory(
+  companyUuid: string,
+  params?: { page?: number; size?: number }
+) {
+  const { data } = await apiClient.get<
+    ApiSuccessResponse<PageResponse<CustomerImportSummary>>
+  >(`${customersUrl(companyUuid)}/imports`, {
+    headers: headers(companyUuid),
+    params: { page: params?.page ?? 0, size: params?.size ?? 10 },
+  })
+  return data.data
+}
+
+export async function getCustomerImportJob(
+  companyUuid: string,
+  jobUuid: string
+) {
+  const { data } = await apiClient.get<
+    ApiSuccessResponse<CustomerImportDetail>
+  >(`${customersUrl(companyUuid)}/imports/${jobUuid}`, {
+    headers: headers(companyUuid),
+  })
+  return data.data
+}
+
+export async function downloadCustomerImportResults(
+  companyUuid: string,
+  jobUuid: string,
+  format: "csv" | "xlsx"
+) {
+  const { data } = await apiClient.get<Blob>(
+    `${customersUrl(companyUuid)}/imports/${jobUuid}/results.${format}`,
+    { headers: headers(companyUuid), responseType: "blob" }
+  )
+  return data
+}
+
+export async function downloadCustomerImportOriginal(
+  companyUuid: string,
+  jobUuid: string
+) {
+  const { data } = await apiClient.get<Blob>(
+    `${customersUrl(companyUuid)}/imports/${jobUuid}/original`,
     { headers: headers(companyUuid), responseType: "blob" }
   )
   return data

@@ -11,7 +11,9 @@ export function useCreateCustomer(companyUuid: string) {
   return useMutation({
     mutationFn: (input: CustomerRequest) => createCustomer(companyUuid, input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: customerKeys.lists(companyUuid) })
+      queryClient.invalidateQueries({
+        queryKey: customerKeys.lists(companyUuid),
+      })
     },
   })
 }

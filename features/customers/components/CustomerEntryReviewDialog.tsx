@@ -14,7 +14,10 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { getApiErrorMessage } from "@/lib/api/api-error"
 import { useReviewCustomerEntry } from "../hooks/use-review-customer-entry"
-import type { CustomerEntryAction, CustomerEntryKind } from "../api/customer.types"
+import type {
+  CustomerEntryAction,
+  CustomerEntryKind,
+} from "../api/customer.types"
 
 const TITLES: Record<CustomerEntryAction, string> = {
   verify: "Verify entry",
@@ -116,7 +119,10 @@ export function CustomerEntryReviewDialog({
 
         {requiresReason ? (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="entry-review-reason" className="text-sm font-medium">
+            <label
+              htmlFor="entry-review-reason"
+              className="text-sm font-medium"
+            >
               Reason <span className="text-destructive">*</span>
             </label>
             <Textarea

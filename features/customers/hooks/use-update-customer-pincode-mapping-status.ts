@@ -17,7 +17,11 @@ export function useUpdateCustomerPincodeMappingStatus(companyUuid: string) {
       uuid: string
       recordStatus: CustomerPincodeRecordStatus
       version: number
-    }) => updateCustomerPincodeMappingStatus(companyUuid, uuid, { recordStatus, version }),
+    }) =>
+      updateCustomerPincodeMappingStatus(companyUuid, uuid, {
+        recordStatus,
+        version,
+      }),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: customerPincodeKeys.lists(companyUuid),

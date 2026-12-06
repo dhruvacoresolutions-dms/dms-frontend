@@ -124,6 +124,11 @@ export type BulkImportDialogProps = {
   accept?: string
   /** Base filename without extension, e.g. "employee-import-template" */
   templateFileName?: string
+  /**
+   * Template formats offered in the footer. Defaults to both; pass `["xlsx"]`
+   * for endpoints that only serve an Excel template.
+   */
+  templateFormats?: ("csv" | "xlsx")[]
   /** Fetch template blob for given format */
   getTemplate: (format: "csv" | "xlsx") => Promise<Blob>
   /** Optional real upload handler; if omitted, dialog simulates upload progress */
@@ -152,6 +157,7 @@ export function BulkImportDialog({
   dropzoneDescription = "CSV or XLSX up to 10 MB",
   accept = ".csv,.xlsx",
   templateFileName = "import-template",
+  templateFormats = ["csv", "xlsx"],
   getTemplate,
   uploadFn,
   getJobStatus,
@@ -659,35 +665,29 @@ export function BulkImportDialog({
           )}
 
           <div className="flex flex-wrap justify-center gap-1">
-            <Button
-              variant="link"
-              size="sm"
-              onClick={() => handleDownloadTemplate("xlsx")}
-              disabled={downloading.xlsx}
-              className="h-auto p-0 text-xs"
-            >
-              {downloading.xlsx ? (
-                <Spinner className="size-3.5" />
-              ) : (
-                <DownloadIcon className="size-3.5" />
-              )}
-              Download Excel template
-            </Button>
-            <span className="text-xs text-muted-foreground">·</span>
-            <Button
-              variant="link"
-              size="sm"
-              onClick={() => handleDownloadTemplate("csv")}
-              disabled={downloading.csv}
-              className="h-auto p-0 text-xs"
-            >
-              {downloading.csv ? (
-                <Spinner className="size-3.5" />
-              ) : (
-                <DownloadIcon className="size-3.5" />
-              )}
-              Download CSV template
-            </Button>
+            {templateFormats.map((format, index) => (
+              <React.Fragment key={format}>
+                {index > 0 ? (
+                  <span className="text-xs text-muted-foreground">·</span>
+                ) : null}
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => handleDownloadTemplate(format)}
+                  disabled={downloading[format]}
+                  className="h-auto p-0 text-xs"
+                >
+                  {downloading[format] ? (
+                    <Spinner className="size-3.5" />
+                  ) : (
+                    <DownloadIcon className="size-3.5" />
+                  )}
+                  {format === "csv"
+                    ? "Download CSV template"
+                    : "Download Excel template"}
+                </Button>
+              </React.Fragment>
+            ))}
           </div>
         </div>
 

@@ -15,11 +15,7 @@ export type CustomerLifecycleStatus =
   | "INACTIVE"
 
 export type CustomerSource =
-  | "ADMIN"
-  | "EMPLOYEE"
-  | "DISTRIBUTOR"
-  | "SELF_REGISTRATION"
-  | "LOYALTY"
+  "ADMIN" | "EMPLOYEE" | "DISTRIBUTOR" | "SELF_REGISTRATION" | "LOYALTY"
 
 export type CustomerGeographyStatus =
   "MAPPED" | "MAPPING_PENDING" | "REVIEW" | "MANUAL"
@@ -262,12 +258,7 @@ export type CustomerApprovalQueueParams = {
  * `VERIFIED` only survives on legacy rows and is approved like SUBMITTED.
  */
 export type CustomerLifecycleAction =
-  | "submit"
-  | "approve"
-  | "reject"
-  | "rework"
-  | "deactivate"
-  | "activate"
+  "submit" | "approve" | "reject" | "rework" | "deactivate" | "activate"
 
 export type CustomerLifecycleRequest = {
   version: number
@@ -305,14 +296,11 @@ export type CustomerDuplicateCheckParams = {
 
 /** KYC document types accepted by `/kyc-entries` and create's `kyc[]`. */
 export type CustomerKycDocType =
-  | "AADHAAR"
-  | "PAN"
-  | "DRIVING_LICENCE"
-  | "VOTER_ID"
-  | "PASSPORT"
+  "AADHAAR" | "PAN" | "DRIVING_LICENCE" | "VOTER_ID" | "PASSPORT"
 
 /** Entry review lifecycle (`PENDING → VERIFIED`, `PENDING → REJECTED`, `VERIFIED → REVOKED`). */
-export type CustomerEntryStatus = "PENDING" | "VERIFIED" | "REJECTED" | "REVOKED"
+export type CustomerEntryStatus =
+  "PENDING" | "VERIFIED" | "REJECTED" | "REVOKED"
 
 export type CustomerEntryKind = "kyc-entries" | "bank-entries"
 

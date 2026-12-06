@@ -92,10 +92,11 @@ export function CustomerBankEntryDialog({
 }: Props) {
   const addMutation = useAddCustomerBankEntry(companyUuid)
   const [proof, setProof] = useState<File | null>(null)
-  const { control, handleSubmit, reset, setError, setValue } = useForm<BankFormValues>({
-    resolver: zodResolver(bankSchema),
-    defaultValues: emptyValues,
-  })
+  const { control, handleSubmit, reset, setError, setValue } =
+    useForm<BankFormValues>({
+      resolver: zodResolver(bankSchema),
+      defaultValues: emptyValues,
+    })
 
   const bankNameValue = useWatch({ control, name: "bankName" })
   const accountTypeValue = useWatch({ control, name: "accountType" })
@@ -178,7 +179,11 @@ export function CustomerBankEntryDialog({
             before the customer can be approved.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="space-y-4"
+          noValidate
+        >
           <FieldGroup>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormTextField
@@ -234,9 +239,7 @@ export function CustomerBankEntryDialog({
                 maxLength={150}
               />
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium">
-                  Account Type
-                </label>
+                <label className="text-sm font-medium">Account Type</label>
                 <EntityCombobox
                   companyUuid={companyUuid}
                   value={accountTypeValue}

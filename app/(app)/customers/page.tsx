@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation"
 import {
   ClipboardCheck,
   Eye,
+  History,
   Landmark,
   MoreHorizontal,
   Pencil,
   Plus,
   ShieldCheck,
+  Upload,
   UsersRound,
   Wallet,
 } from "lucide-react"
@@ -44,6 +46,8 @@ import { useCustomers } from "@/features/customers/hooks/use-customers"
 import { useCustomerLifecycleCounts } from "@/features/customers/hooks/use-customer-lifecycle-counts"
 import { CustomerTypeCombobox } from "@/features/customers/components/CustomerTypeCombobox"
 import { CustomerKpiCards } from "@/features/customers/components/CustomerKpiCards"
+import { CustomerBulkImportDialog } from "@/features/customers/components/CustomerBulkImportDialog"
+import { CustomerImportHistoryDialog } from "@/features/customers/components/CustomerImportHistoryDialog"
 import {
   CustomerLifecycleDialog,
   REVIEW_LIFECYCLE_ACTIONS,
@@ -129,6 +133,8 @@ function CustomersContent() {
     customer: CustomerResponse
     action: CustomerLifecycleAction
   } | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
+  const [importHistoryOpen, setImportHistoryOpen] = useState(false)
 
   const { data, isLoading, error, refetch } = useCustomers(companyUuid, {
     q: search || undefined,
@@ -289,8 +295,7 @@ function CustomersContent() {
           )
           // Backend refuses self-review: an approver cannot act on a customer
           // they created.
-          const isCreator =
-            !!currentUserUuid && c.createdBy === currentUserUuid
+          const isCreator = !!currentUserUuid && c.createdBy === currentUserUuid
           return (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -371,6 +376,19 @@ function CustomersContent() {
                 onClick={() => router.push("/customers/approvals")}
               >
                 <ClipboardCheck className="mr-2 size-4" /> Pending approvals
+              </Button>
+            </PermissionGate>
+            <PermissionGate permission={PERMISSIONS.CUSTOMER.IMPORT}>
+              <Button
+                variant="outline"
+                onClick={() => setImportHistoryOpen(true)}
+              >
+                <History className="mr-2 size-4" /> Import history
+              </Button>
+            </PermissionGate>
+            <PermissionGate permission={PERMISSIONS.CUSTOMER.IMPORT}>
+              <Button variant="outline" onClick={() => setImportOpen(true)}>
+                <Upload className="mr-2 size-4" /> Import
               </Button>
             </PermissionGate>
             <PermissionGate permission={PERMISSIONS.CUSTOMER.CREATE}>
@@ -502,6 +520,17 @@ function CustomersContent() {
         }
         action={lifecycleTarget?.action ?? null}
         onSuccess={() => setLifecycleTarget(null)}
+      />
+
+      <CustomerBulkImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        companyUuid={companyUuid}
+      />
+      <CustomerImportHistoryDialog
+        open={importHistoryOpen}
+        onOpenChange={setImportHistoryOpen}
+        companyUuid={companyUuid}
       />
     </div>
   )

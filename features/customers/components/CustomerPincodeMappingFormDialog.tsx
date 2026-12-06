@@ -190,7 +190,11 @@ export function CustomerPincodeMappingFormDialog({
             territory — pending and review rows must stay unassigned.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="space-y-4"
+          noValidate
+        >
           <FieldGroup>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormTextField
@@ -296,8 +300,8 @@ function MappingHint({
       <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
         <MapPin className="size-3.5" aria-hidden="true" />
         Currently mapped
-        {pathCodes.length ? ` to ${pathCodes.join(" / ")}` : ""}. Saving replaces
-        the existing mapping.
+        {pathCodes.length ? ` to ${pathCodes.join(" / ")}` : ""}. Saving
+        replaces the existing mapping.
       </p>
     )
   }

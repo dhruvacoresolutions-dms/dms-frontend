@@ -57,6 +57,12 @@ const statusVariants: Record<string, string> = {
     "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
   CANCELLED:
     "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
+  // ── Bulk import outcomes ─────────────────────────────────────────────────
+  PARTIAL:
+    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  // ── Campaigns (derived, never a stored status) ───────────────────────────
+  EXPIRED:
+    "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-300",
 }
 
 export function StatusBadge({

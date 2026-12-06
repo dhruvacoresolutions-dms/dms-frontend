@@ -84,7 +84,9 @@ function EntryStatusBadge({ status }: { status: CustomerEntryStatus }) {
         : "destructive"
   return (
     <Badge variant={variant}>
-      {status === "REVOKED" ? "Revoked" : status.charAt(0) + status.slice(1).toLowerCase()}
+      {status === "REVOKED"
+        ? "Revoked"
+        : status.charAt(0) + status.slice(1).toLowerCase()}
     </Badge>
   )
 }
@@ -231,7 +233,11 @@ export function CustomerOverviewTab({
             <Field label="Preferred Language" value={names.preferredLanguage} />
             <Field
               label="Brands Stocked"
-              value={customer.brandsStocked?.length ? customer.brandsStocked.join(", ") : undefined}
+              value={
+                customer.brandsStocked?.length
+                  ? customer.brandsStocked.join(", ")
+                  : undefined
+              }
               className="sm:col-span-2"
               multiline
             />
