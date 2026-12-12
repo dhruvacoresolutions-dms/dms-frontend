@@ -3,6 +3,8 @@ import type { ApiSuccessResponse } from "@/lib/api-client"
 import { useAuthStore } from "@/stores/auth-store"
 import type { PageResponse } from "@/features/companies/api/company.types"
 import type {
+  BulkCustomerActionRequest,
+  BulkCustomerActionResponse,
   CustomerApprovalQueueParams,
   CustomerBank,
   CustomerBankEntry,
@@ -10,6 +12,7 @@ import type {
   CustomerClassificationOptions,
   CustomerClassificationSelection,
   CustomerCredit,
+  CustomerDistributorMapping,
   CustomerDuplicateCheck,
   CustomerDuplicateCheckParams,
   CustomerEntryAction,
@@ -35,6 +38,9 @@ import type {
   CustomerPincodeResolution,
   CustomerRequest,
   CustomerResponse,
+  CustomerShippingAddress,
+  CustomerShippingAddressRequest,
+  CustomerShippingAddressStatus,
   CustomerType,
   CustomerImportDetail,
   CustomerImportResult,
@@ -696,4 +702,133 @@ export async function downloadCustomerImportOriginal(
     { headers: headers(companyUuid), responseType: "blob" }
   )
   return data
+}
+
+// ── Shipping addresses ───────────────────────────────────────────────────────
+
+const shippingAddressesUrl = (companyUuid: string, customerUuid: string) =>
+  `${customersUrl(companyUuid)}/${customerUuid}/shipping-addresses`
+
+export async function getCustomerShippingAddresses(
+  companyUuid: string,
+  customerUuid: string,
+  status?: CustomerShippingAddressStatus
+) {
+  const { data } = await apiClient.get<ApiSuccessResponse<CustomerShippingAddress[]>>(
+    shippingAddressesUrl(companyUuid, customerUuid),
+    {
+      headers: headers(companyUuid),
+      params: status ? { status } : undefined,
+    }
+  )
+  return data.data
+}
+
+export async function createCustomerShippingAddress(
+  companyUuid: string,
+  customerUuid: string,
+  input: CustomerShippingAddressRequest
+) {
+  const { data } = await apiClient.post<ApiSuccessResponse<CustomerShippingAddress>>(
+    shippingAddressesUrl(companyUuid, customerUuid),
+    input,
+    { headers: headers(companyUuid) }
+  )
+  return data.data
+}
+
+export async function updateCustomerShippingAddress(
+  companyUuid: string,
+  customerUuid: string,
+  addressUuid: string,
+  input: CustomerShippingAddressRequest
+) {
+  const { data } = await apiClient.put<ApiSuccessResponse<CustomerShippingAddress>>(
+    `${shippingAddressesUrl(companyUuid, customerUuid)}/${addressUuid}`,
+    input,
+    { headers: headers(companyUuid) }
+  )
+  return data.data
+}
+
+export async function deactivateCustomerShippingAddress(
+  companyUuid: string,
+  customerUuid: string,
+  addressUuid: string
+) {
+  const { data } = await apiClient.post<ApiSuccessResponse<CustomerShippingAddress>>(
+    `${shippingAddressesUrl(companyUuid, customerUuid)}/${addressUuid}/deactivate`,
+    undefined,
+    { headers: headers(companyUuid) }
+  )
+  return data.data
+}
+
+export async function setDefaultCustomerShippingAddress(
+  companyUuid: string,
+  customerUuid: string,
+  addressUuid: string
+) {
+  const { data } = await apiClient.post<ApiSuccessResponse<CustomerShippingAddress>>(
+    `${shippingAddressesUrl(companyUuid, customerUuid)}/${addressUuid}/set-default`,
+    undefined,
+    { headers: headers(companyUuid) }
+  )
+  return data.data
+}
+
+// ── Distributor mappings ─────────────────────────────────────────────────────
+
+const distributorMappingsUrl = (companyUuid: string, customerUuid: string) =>
+  `${customersUrl(companyUuid)}/${customerUuid}/distributor-mappings`
+
+export async function getCustomerDistributorMappings(
+  companyUuid: string,
+  customerUuid: string
+) {
+  const { data } = await apiClient.get<ApiSuccessResponse<CustomerDistributorMapping[]>>(
+    distributorMappingsUrl(companyUuid, customerUuid),
+    { headers: headers(companyUuid) }
+  )
+  return data.data
+}
+
+export async function addCustomerDistributorMapping(
+  companyUuid: string,
+  customerUuid: string,
+  distributorUuid: string
+) {
+  const { data } = await apiClient.post<ApiSuccessResponse<CustomerDistributorMapping>>(
+    distributorMappingsUrl(companyUuid, customerUuid),
+    { distributorUuid },
+    { headers: headers(companyUuid) }
+  )
+  return data.data
+}
+
+export async function removeCustomerDistributorMapping(
+  companyUuid: string,
+  customerUuid: string,
+  distributorUuid: string
+) {
+  const { data } = await apiClient.delete<ApiSuccessResponse<unknown>>(
+    `${distributorMappingsUrl(companyUuid, customerUuid)}/${distributorUuid}`,
+    { headers: headers(companyUuid) }
+  )
+  return data.data
+}
+
+// ── Bulk lifecycle action ────────────────────────────────────────────────────
+
+/** SUBMIT (CUSTOMER_MASTER_MANAGE) or APPROVE (CUSTOMER_APPROVE) up to 500 customers; per-row outcomes. */
+export async function bulkCustomerAction(
+  companyUuid: string,
+  input: BulkCustomerActionRequest
+) {
+  const { data } = await apiClient.post<ApiSuccessResponse<BulkCustomerActionResponse>>(
+    `${customersUrl(companyUuid)}/bulk-action`,
+    input,
+    { headers: headers(companyUuid) }
+  )
+  return data.data
 }

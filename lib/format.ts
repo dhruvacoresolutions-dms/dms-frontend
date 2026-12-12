@@ -23,6 +23,16 @@ export function formatDate(value?: string | Date | null): string {
   return parsed ? format(parsed, "dd MMM yyyy") : EMPTY_VALUE
 }
 
+/** Render an INR amount; null/NaN becomes `—`. */
+export function formatCurrency(value?: number | null): string {
+  if (value == null || Number.isNaN(value)) return EMPTY_VALUE
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(value)
+}
+
 /** Render a timestamp as `dd MMM yyyy, hh:mm a`. */
 export function formatDateTime(value?: string | Date | null): string {
   const parsed = toValidDate(value)

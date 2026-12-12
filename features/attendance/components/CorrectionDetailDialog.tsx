@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { format, parseISO } from "date-fns"
-import { Check, X } from "lucide-react"
+import { Check, Undo2, X } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -23,6 +23,7 @@ import { toast } from "sonner"
 import { useCorrection } from "../hooks/use-correction"
 import { useApproveCorrection } from "../hooks/use-approve-correction"
 import { useRejectCorrection } from "../hooks/use-reject-correction"
+import { useRevokeCorrection } from "../hooks/use-revoke-correction"
 import type { AdminCorrection } from "../api/attendance.types"
 
 function formatDateTime(iso?: string | null): string {
@@ -53,9 +54,11 @@ export function CorrectionDetailDialog({
   )
   const approveMutation = useApproveCorrection(companyUuid)
   const rejectMutation = useRejectCorrection(companyUuid)
+  const revokeMutation = useRevokeCorrection(companyUuid)
 
   const [confirmApprove, setConfirmApprove] = React.useState(false)
   const [rejecting, setRejecting] = React.useState(false)
+  const [revoking, setRevoking] = React.useState(false)
   const [reason, setReason] = React.useState("")
 
   // Reset transient decision state on close instead of in an effect.
@@ -63,6 +66,7 @@ export function CorrectionDetailDialog({
     if (!next) {
       setConfirmApprove(false)
       setRejecting(false)
+      setRevoking(false)
       setReason("")
     }
     onOpenChange(next)
@@ -106,7 +110,29 @@ export function CorrectionDetailDialog({
     )
   }
 
+  const handleRevoke = () => {
+    const trimmed = reason.trim()
+    if (!trimmed) {
+      toast.error("A reason is required to revoke")
+      return
+    }
+    revokeMutation.mutate(
+      { correctionUuid: record.uuid, reason: trimmed },
+      {
+        onSuccess: () => {
+          toast.success("Correction revoked")
+          handleOpenChange(false)
+        },
+        onError: (err) => {
+          toast.error(getApiErrorMessage(err, "Revoke failed"))
+        },
+      }
+    )
+  }
+
   const employee = record.employee
+  const canRevoke =
+    record.status === "APPROVED" || record.status === "REJECTED"
 
   return (
     <>
@@ -192,8 +218,11 @@ export function CorrectionDetailDialog({
                     Decision
                   </p>
                   <p className="text-sm">
-                    {formatDateTime(record.decidedAt)}
-                    {record.decisionReason ? ` · ${record.decisionReason}` : ""}
+                    {record.reviewedByName ? `${record.reviewedByName} · ` : ""}
+                    {formatDateTime(record.reviewedAt ?? record.decidedAt)}
+                    {record.reviewComment || record.decisionReason
+                      ? ` · ${record.reviewComment ?? record.decisionReason}`
+                      : ""}
                   </p>
                 </div>
               ) : null}
@@ -274,6 +303,54 @@ export function CorrectionDetailDialog({
                         disabled={approveMutation.isPending}
                       >
                         <Check className="mr-2 size-4" /> Approve
+                      </Button>
+                    </PermissionGate>
+                  </div>
+                )
+              ) : canRevoke ? (
+                revoking ? (
+                  <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 p-3">
+                    <Label htmlFor="correction-revoke-reason">
+                      Revocation reason
+                    </Label>
+                    <Textarea
+                      id="correction-revoke-reason"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      rows={3}
+                      placeholder="Why is this decision being withdrawn?"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setRevoking(false)}
+                        disabled={revokeMutation.isPending}
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={handleRevoke}
+                        disabled={revokeMutation.isPending}
+                      >
+                        {revokeMutation.isPending
+                          ? "Revoking..."
+                          : "Confirm revoke"}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex justify-end">
+                    <PermissionGate
+                      permission={PERMISSIONS.ATTENDANCE.CORRECTION_REVOKE}
+                    >
+                      <Button
+                        variant="outline"
+                        onClick={() => setRevoking(true)}
+                      >
+                        <Undo2 className="mr-2 size-4" /> Revoke decision
                       </Button>
                     </PermissionGate>
                   </div>

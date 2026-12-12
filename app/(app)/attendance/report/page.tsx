@@ -86,6 +86,7 @@ function AttendanceReportContent() {
     reportingManagerUuid: filters.reportingManagerUuid,
     territoryUuid: filters.territoryUuid,
     geographyUuid: filters.geographyUuid,
+    beatUuid: filters.beatUuid,
     page,
     size,
   }

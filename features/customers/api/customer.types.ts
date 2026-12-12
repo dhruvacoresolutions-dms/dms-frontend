@@ -673,3 +673,83 @@ export type CustomerPincodeExportFilters = {
   status?: CustomerPincodeMappingStatus
   recordStatus?: CustomerPincodeRecordStatus
 }
+
+// ── Shipping addresses ───────────────────────────────────────────────────────
+
+export type CustomerShippingAddressStatus = "ACTIVE" | "INACTIVE"
+
+export type CustomerShippingAddress = {
+  uuid: string
+  customerUuid: string
+  label: string
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  pincode?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  isDefault: boolean
+  status: CustomerShippingAddressStatus
+  version: number
+  createdAt?: string | null
+  updatedAt?: string | null
+}
+
+export type CustomerShippingAddressRequest = {
+  label: string
+  addressLine1?: string
+  addressLine2?: string
+  city?: string
+  state?: string
+  pincode?: string
+  latitude?: number | null
+  longitude?: number | null
+  isDefault?: boolean | null
+}
+
+// ── Distributor mappings ─────────────────────────────────────────────────────
+
+export type CustomerDistributorMapping = {
+  mappingUuid: string
+  customerUuid: string
+  distributorUuid: string
+  distributorCode: string
+  distributorName: string
+  distributorStatus: string
+  status: string
+  createdAt?: string | null
+}
+
+// ── Bulk lifecycle action ────────────────────────────────────────────────────
+
+export type CustomerBulkAction = "SUBMIT" | "APPROVE"
+
+export type BulkCustomerActionRequest = {
+  action: CustomerBulkAction
+  customerUuids?: string[]
+  reason?: string
+  lifecycleStatus?: CustomerLifecycleStatus
+  importJobUuid?: string
+}
+
+export type BulkCustomerSucceeded = {
+  customerUuid: string
+  customerCode: string
+  lifecycleStatus: CustomerLifecycleStatus
+}
+
+export type BulkCustomerFailed = {
+  customerUuid: string
+  customerCode: string
+  code: string
+  field: string
+  reason: string
+}
+
+export type BulkCustomerActionResponse = {
+  action: CustomerBulkAction
+  requested: number
+  succeeded: BulkCustomerSucceeded[]
+  failed: BulkCustomerFailed[]
+}

@@ -20,6 +20,13 @@ export type GeographyRef = {
   type: string
 } | null
 
+/** The employee's beat: the primary geography node when it is a BEAT. */
+export type BeatRef = {
+  beatUuid: string
+  code: string
+  name: string
+} | null
+
 /** Employee as identity resolves it for every attendance request. */
 export type EmployeeRef = {
   employeeUuid: string
@@ -35,6 +42,8 @@ export type EmployeeRef = {
   territoryUuid?: string | null
   territory?: string | null
   geography?: GeographyRef
+  /** Null unless the primary geography node is a BEAT. */
+  beat?: BeatRef
 }
 
 export type ShiftRef = {
@@ -171,6 +180,7 @@ export type CorrectionStatus =
   | "APPROVED"
   | "REJECTED"
   | "CANCELLED"
+  | "REVOKED"
 
 export type Correction = {
   uuid: string
@@ -184,6 +194,11 @@ export type Correction = {
   decidedBy?: string | null
   decidedAt?: string | null
   decisionReason?: string | null
+  /** Latest review (approve / reject / revoke); nulls while PENDING. */
+  reviewedByEmployeeUuid?: string | null
+  reviewedByName?: string | null
+  reviewedAt?: string | null
+  reviewComment?: string | null
   createdAt?: string | null
   updatedAt?: string | null
 }
@@ -277,6 +292,8 @@ export type EmployeeFilterParams = {
   territoryUuid?: string
   /** Node and everything below it. */
   geographyUuid?: string
+  /** Exact BEAT node. */
+  beatUuid?: string
 }
 
 export type DailyListParams = EmployeeFilterParams & {

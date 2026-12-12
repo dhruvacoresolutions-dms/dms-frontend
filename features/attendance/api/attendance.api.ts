@@ -74,6 +74,7 @@ export async function getDailyAttendance(params: DailyListParams) {
       reportingManagerUuid: params.reportingManagerUuid,
       territoryUuid: params.territoryUuid,
       geographyUuid: params.geographyUuid,
+      beatUuid: params.beatUuid,
       status: params.status,
       ...pageParams(params.page, params.size),
     }),
@@ -144,6 +145,7 @@ export async function getAttendanceReport(params: ReportParams) {
       reportingManagerUuid: params.reportingManagerUuid,
       territoryUuid: params.territoryUuid,
       geographyUuid: params.geographyUuid,
+      beatUuid: params.beatUuid,
       ...pageParams(params.page, params.size),
     }),
   })
@@ -164,6 +166,7 @@ export async function exportAttendanceReport(params: ReportParams) {
         reportingManagerUuid: params.reportingManagerUuid,
         territoryUuid: params.territoryUuid,
         geographyUuid: params.geographyUuid,
+        beatUuid: params.beatUuid,
       }),
       responseType: "blob",
       timeout: 60_000,
@@ -210,6 +213,18 @@ export async function rejectCorrection(
 ) {
   const { data } = await apiClient.post<ApiSuccessResponse<unknown>>(
     `${attendanceUrl}/corrections/${correctionUuid}/reject`,
+    { reason }
+  )
+  return data.data
+}
+
+/** Withdraws an approval or rejection and undoes its attendance change. */
+export async function revokeCorrection(
+  correctionUuid: string,
+  reason: string
+) {
+  const { data } = await apiClient.post<ApiSuccessResponse<unknown>>(
+    `${attendanceUrl}/corrections/${correctionUuid}/revoke`,
     { reason }
   )
   return data.data

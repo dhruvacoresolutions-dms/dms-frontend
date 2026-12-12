@@ -38,6 +38,21 @@ export const customerKeys = {
       ...customerKeys.detail(companyUuid, customerUuid),
       "bank-entries",
     ] as const,
+  shippingAddresses: (
+    companyUuid: string,
+    customerUuid: string,
+    status?: string
+  ) =>
+    [
+      ...customerKeys.detail(companyUuid, customerUuid),
+      "shipping-addresses",
+      status ?? "ALL",
+    ] as const,
+  distributorMappings: (companyUuid: string, customerUuid: string) =>
+    [
+      ...customerKeys.detail(companyUuid, customerUuid),
+      "distributor-mappings",
+    ] as const,
   duplicate: (companyUuid: string, params?: Record<string, unknown>) =>
     [...customerKeys.all(companyUuid), "duplicate", params] as const,
   /** Customer bulk import jobs (`/customers/imports`). */

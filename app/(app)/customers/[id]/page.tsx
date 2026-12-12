@@ -26,6 +26,8 @@ import { CustomerBankSection } from "@/features/customers/components/CustomerBan
 import { CustomerCreditSection } from "@/features/customers/components/CustomerCreditSection"
 import { CustomerKycSection } from "@/features/customers/components/CustomerKycSection"
 import { CustomerHistoryTab } from "@/features/customers/components/CustomerHistoryTab"
+import { CustomerShippingAddressesSection } from "@/features/customers/components/CustomerShippingAddressesSection"
+import { CustomerDistributorMappingsSection } from "@/features/customers/components/CustomerDistributorMappingsSection"
 import {
   CustomerLifecycleDialog,
   REVIEW_LIFECYCLE_ACTIONS,
@@ -181,6 +183,12 @@ function CustomerDetailContent({
               </span>
             ) : null}
           </TabsTrigger>
+          <TabsTrigger className="shrink-0" value="shipping">
+            Shipping
+          </TabsTrigger>
+          <TabsTrigger className="shrink-0" value="distributors">
+            Distributors
+          </TabsTrigger>
           <TabsTrigger className="shrink-0" value="history">
             History
           </TabsTrigger>
@@ -209,6 +217,18 @@ function CustomerDetailContent({
             companyUuid={companyUuid}
             customerUuid={id}
             canAdd={customer.lifecycleStatus !== "REJECTED"}
+          />
+        </TabsContent>
+        <TabsContent value="shipping" className="pt-3">
+          <CustomerShippingAddressesSection
+            companyUuid={companyUuid}
+            customerUuid={id}
+          />
+        </TabsContent>
+        <TabsContent value="distributors" className="pt-3">
+          <CustomerDistributorMappingsSection
+            companyUuid={companyUuid}
+            customerUuid={id}
           />
         </TabsContent>
         <TabsContent value="history" className="pt-3">

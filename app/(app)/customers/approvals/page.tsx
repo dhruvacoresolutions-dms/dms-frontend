@@ -13,6 +13,8 @@ import {
 } from "lucide-react"
 import { useAuthStore } from "@/stores/auth-store"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { PermissionGate } from "@/components/auth/PermissionGate"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,6 +37,10 @@ import {
   CustomerLifecycleDialog,
   lifecycleActionsFor,
 } from "@/features/customers/components/CustomerLifecycleDialog"
+import {
+  CustomerBulkActionDialog,
+  type BulkActionCustomerRef,
+} from "@/features/customers/components/CustomerBulkActionDialog"
 import type {
   CustomerLifecycleAction,
   CustomerResponse,
@@ -62,6 +68,10 @@ function CustomerApprovalsContent() {
     customer: CustomerResponse
     action: CustomerLifecycleAction
   } | null>(null)
+  const [selectedRefs, setSelectedRefs] = useState<
+    Record<string, BulkActionCustomerRef>
+  >({})
+  const [bulkOpen, setBulkOpen] = useState(false)
 
   const { data, isLoading, error, refetch } = usePendingCustomerApprovals(
     companyUuid,
@@ -71,8 +81,73 @@ function CustomerApprovalsContent() {
   const rows = data?.content ?? []
   const totalPages = data?.totalPages ?? 0
 
+  const isOwnCustomer = (c: CustomerResponse) =>
+    !!currentUserUuid && c.createdBy === currentUserUuid
+  const selectableOnPage = rows.filter((c) => !isOwnCustomer(c))
+  const allSelectedOnPage =
+    selectableOnPage.length > 0 &&
+    selectableOnPage.every((c) => !!selectedRefs[c.uuid])
+  const selectedCount = Object.keys(selectedRefs).length
+
+  const toggleSelected = (c: CustomerResponse) => {
+    setSelectedRefs((prev) => {
+      const next = { ...prev }
+      if (next[c.uuid]) delete next[c.uuid]
+      else
+        next[c.uuid] = {
+          uuid: c.uuid,
+          customerCode: c.customerCode,
+          shopName: c.shopName,
+        }
+      return next
+    })
+  }
+
   const columns = useMemo<DataTableColumn<CustomerResponse>[]>(
     () => [
+      {
+        id: "select",
+        className: "w-10",
+        header: (
+          <Checkbox
+            aria-label="Select all approvable customers on this page"
+            disabled={selectableOnPage.length === 0}
+            checked={allSelectedOnPage}
+            onCheckedChange={() => {
+              setSelectedRefs((prev) => {
+                const next = { ...prev }
+                if (allSelectedOnPage) {
+                  selectableOnPage.forEach((c) => delete next[c.uuid])
+                } else {
+                  selectableOnPage.forEach((c) => {
+                    next[c.uuid] = {
+                      uuid: c.uuid,
+                      customerCode: c.customerCode,
+                      shopName: c.shopName,
+                    }
+                  })
+                }
+                return next
+              })
+            }}
+          />
+        ),
+        cell: ({ row }) => {
+          const c = row.original
+          const own = isOwnCustomer(c)
+          return (
+            <Checkbox
+              aria-label={`Select ${c.shopName} for approval`}
+              disabled={own}
+              title={
+                own ? "You cannot review a customer you created." : undefined
+              }
+              checked={!!selectedRefs[c.uuid]}
+              onCheckedChange={() => toggleSelected(c)}
+            />
+          )
+        },
+      },
       {
         id: "customer",
         header: "Customer",
@@ -231,7 +306,8 @@ function CustomerApprovalsContent() {
         },
       },
     ],
-    [router, has, currentUserUuid]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [router, has, currentUserUuid, selectedRefs, rows]
   )
 
   return (
@@ -266,6 +342,20 @@ function CustomerApprovalsContent() {
           setPage(0)
         }}
       />
+
+      {selectedCount > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
+          <span className="text-sm">{selectedCount} selected</span>
+          <PermissionGate permission={PERMISSIONS.CUSTOMER.APPROVE}>
+            <Button size="sm" onClick={() => setBulkOpen(true)}>
+              Approve customers
+            </Button>
+          </PermissionGate>
+          <Button variant="ghost" size="sm" onClick={() => setSelectedRefs({})}>
+            Clear
+          </Button>
+        </div>
+      ) : null}
 
       <DataTable
         columns={columns}
@@ -330,6 +420,15 @@ function CustomerApprovalsContent() {
           // The approved row left the queue — keep the page in range.
           if (rows.length === 1 && page > 0) setPage(page - 1)
         }}
+      />
+
+      <CustomerBulkActionDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        companyUuid={companyUuid}
+        action="APPROVE"
+        customers={Object.values(selectedRefs)}
+        onDone={() => setSelectedRefs({})}
       />
     </div>
   )

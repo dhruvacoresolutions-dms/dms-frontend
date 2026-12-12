@@ -77,6 +77,7 @@ function AttendanceContent() {
     reportingManagerUuid: filters.reportingManagerUuid,
     territoryUuid: filters.territoryUuid,
     geographyUuid: filters.geographyUuid,
+    beatUuid: filters.beatUuid,
     status:
       filters.status && filters.status !== "ALL" ? filters.status : undefined,
     page,
@@ -111,6 +112,9 @@ function AttendanceContent() {
               {row.original.employee.employeeCode}
               {row.original.employee.designation
                 ? ` · ${row.original.employee.designation}`
+                : ""}
+              {row.original.employee.beat
+                ? ` · ${row.original.employee.beat.name}`
                 : ""}
             </p>
           </div>

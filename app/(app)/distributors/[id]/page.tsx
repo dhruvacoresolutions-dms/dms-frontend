@@ -20,6 +20,8 @@ import { DistributorBranchesSection } from "@/features/distributors/components/D
 import { DistributorLicensesSection } from "@/features/distributors/components/DistributorLicensesSection"
 import { DistributorBankAccountSection } from "@/features/distributors/components/DistributorBankAccountSection"
 import { DistributorLoginSection } from "@/features/distributors/components/DistributorLoginSection"
+import { DistributorSupplierMappingsSection } from "@/features/primary-orders/components/DistributorSupplierMappingsSection"
+import { usePermission } from "@/hooks/use-permission"
 
 export default function DistributorDetailPage({
   params,
@@ -42,6 +44,8 @@ function DistributorDetailContent({
   const companyUuid =
     useAuthStore((s) => s.session?.user?.companyUuid) ?? "current"
   const [editOpen, setEditOpen] = useState(false)
+  const { has } = usePermission()
+  const canViewSupplierMappings = has(PERMISSIONS.SUPPLIER_MAPPING.VIEW)
 
   const { data: distributor, isLoading, error, refetch } = useDistributor(
     companyUuid,
@@ -84,6 +88,9 @@ function DistributorDetailContent({
           <TabsTrigger value="licenses">Licenses</TabsTrigger>
           <TabsTrigger value="bank">Bank Account</TabsTrigger>
           <TabsTrigger value="login">Login</TabsTrigger>
+          {canViewSupplierMappings ? (
+            <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="overview">
@@ -118,6 +125,15 @@ function DistributorDetailContent({
             distributorActive={distributor.status === "ACTIVE"}
           />
         </TabsContent>
+
+        {canViewSupplierMappings ? (
+          <TabsContent value="suppliers">
+            <DistributorSupplierMappingsSection
+              companyUuid={companyUuid}
+              distributorUuid={id}
+            />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       <DistributorFormDialog
