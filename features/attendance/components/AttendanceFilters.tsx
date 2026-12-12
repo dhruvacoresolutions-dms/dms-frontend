@@ -68,6 +68,7 @@ export function AttendanceFilters({
     !!values.departmentUuid ||
     !!values.reportingManagerUuid ||
     !!values.geographyUuid ||
+    !!values.beatUuid ||
     (values.status ?? "ALL") !== "ALL"
 
   const patch = (next: Partial<AttendanceFilterValues>) =>
@@ -129,6 +130,16 @@ export function AttendanceFilters({
               patch({ geographyUuid: uuid ?? undefined })
             }
             placeholder="Any geography"
+            size={100}
+          />
+        </div>
+        <div className="w-full sm:w-52">
+          <GeographyCombobox
+            companyUuid={companyUuid}
+            value={values.beatUuid ?? null}
+            onValueChange={(uuid) => patch({ beatUuid: uuid ?? undefined })}
+            placeholder="Any beat"
+            types={["BEAT"]}
             size={100}
           />
         </div>

@@ -270,8 +270,36 @@ export const PERMISSIONS = {
     SHIFT_MANAGE: "ATTENDANCE_SHIFT_MANAGE",
     /** Read the correction queue and approve / reject requests. */
     CORRECTION_MANAGE: "ATTENDANCE_CORRECTION_MANAGE",
+    /** Withdraw an approved or rejected correction (undoes its change). */
+    CORRECTION_REVOKE: "ATTENDANCE_CORRECTION_REVOKE",
     /** Read and update company attendance settings. */
     SETTINGS_MANAGE: "ATTENDANCE_SETTINGS_MANAGE",
+  },
+  /**
+   * Leave management (`SALES_EXECUTION` module, V64). Admin web uses
+   * VIEW_ALL / APPROVE / MANAGE; VIEW_OWN and APPLY are the SFA self-service
+   * codes and are listed here so the catalog stays complete.
+   */
+  LEAVE: {
+    VIEW_OWN: "LEAVE_VIEW_OWN",
+    APPLY: "LEAVE_APPLY",
+    VIEW_ALL: "LEAVE_VIEW_ALL",
+    APPROVE: "LEAVE_APPROVE",
+    MANAGE: "LEAVE_MANAGE",
+  },
+  /**
+   * Primary orders — distributor purchase orders on mapped suppliers
+   * (`PRIMARY_ORDER` module, V65). Separate from secondary order booking.
+   */
+  PRIMARY_ORDER: {
+    VIEW: "PRIMARY_ORDER_VIEW",
+    CREATE: "PRIMARY_ORDER_CREATE",
+    CHANGE_REQUEST: "PRIMARY_ORDER_CHANGE_REQUEST",
+    MANAGE: "PRIMARY_ORDER_MANAGE",
+  },
+  SUPPLIER_MAPPING: {
+    VIEW: "SUPPLIER_MAPPING_VIEW",
+    MANAGE: "SUPPLIER_MAPPING_MANAGE",
   },
   ACCOUNTING_PERIOD: {
     CLOSE: "ACCOUNTING_PERIOD_CLOSE",

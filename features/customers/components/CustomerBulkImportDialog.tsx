@@ -77,7 +77,7 @@ export function CustomerBulkImportDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Bulk import customers"
-      description="Upload an Excel file built from the 35-column template. Every valid row is created as a draft customer even when other rows fail, so check the row errors below and re-upload only the failed rows."
+      description="Upload an Excel file built from the 35-column template. Every valid row is created and submitted for approval (rows that cannot be submitted stay draft and are reported), even when other rows fail, so check the row errors below and re-upload only the failed rows."
       dropzoneLabel="Drop the customer Excel file here"
       dropzoneDescription="Excel (.xlsx), sheet 'Customers', up to 1000 rows and 5 MB"
       accept=".xlsx"

@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 import { useAuthStore } from "@/stores/auth-store"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Select,
   SelectContent,
@@ -47,6 +48,10 @@ import { useCustomerLifecycleCounts } from "@/features/customers/hooks/use-custo
 import { CustomerTypeCombobox } from "@/features/customers/components/CustomerTypeCombobox"
 import { CustomerKpiCards } from "@/features/customers/components/CustomerKpiCards"
 import { CustomerBulkImportDialog } from "@/features/customers/components/CustomerBulkImportDialog"
+import {
+  CustomerBulkActionDialog,
+  type BulkActionCustomerRef,
+} from "@/features/customers/components/CustomerBulkActionDialog"
 import { CustomerImportHistoryDialog } from "@/features/customers/components/CustomerImportHistoryDialog"
 import {
   CustomerLifecycleDialog,
@@ -135,6 +140,10 @@ function CustomersContent() {
   } | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [importHistoryOpen, setImportHistoryOpen] = useState(false)
+  const [selectedRefs, setSelectedRefs] = useState<
+    Record<string, BulkActionCustomerRef>
+  >({})
+  const [bulkOpen, setBulkOpen] = useState(false)
 
   const { data, isLoading, error, refetch } = useCustomers(companyUuid, {
     q: search || undefined,
@@ -172,8 +181,71 @@ function CustomersContent() {
     setPage(0)
   }
 
+  const toggleSelected = (c: CustomerResponse) => {
+    setSelectedRefs((prev) => {
+      const next = { ...prev }
+      if (next[c.uuid]) delete next[c.uuid]
+      else
+        next[c.uuid] = {
+          uuid: c.uuid,
+          customerCode: c.customerCode,
+          shopName: c.shopName,
+        }
+      return next
+    })
+  }
+
+  const selectableOnPage = customers.filter(
+    (c) => c.lifecycleStatus === "DRAFT" || c.lifecycleStatus === "REWORK"
+  )
+  const allSelectedOnPage =
+    selectableOnPage.length > 0 &&
+    selectableOnPage.every((c) => !!selectedRefs[c.uuid])
+  const selectedCount = Object.keys(selectedRefs).length
+
   const columns = useMemo<DataTableColumn<CustomerResponse>[]>(
     () => [
+      {
+        id: "select",
+        className: "w-10",
+        header: (
+          <Checkbox
+            aria-label="Select all submittable customers on this page"
+            disabled={selectableOnPage.length === 0}
+            checked={allSelectedOnPage}
+            onCheckedChange={() => {
+              setSelectedRefs((prev) => {
+                const next = { ...prev }
+                if (allSelectedOnPage) {
+                  selectableOnPage.forEach((c) => delete next[c.uuid])
+                } else {
+                  selectableOnPage.forEach((c) => {
+                    next[c.uuid] = {
+                      uuid: c.uuid,
+                      customerCode: c.customerCode,
+                      shopName: c.shopName,
+                    }
+                  })
+                }
+                return next
+              })
+            }}
+          />
+        ),
+        cell: ({ row }) => {
+          const c = row.original
+          const eligible =
+            c.lifecycleStatus === "DRAFT" || c.lifecycleStatus === "REWORK"
+          return (
+            <Checkbox
+              aria-label={`Select ${c.shopName} for submit`}
+              disabled={!eligible}
+              checked={!!selectedRefs[c.uuid]}
+              onCheckedChange={() => toggleSelected(c)}
+            />
+          )
+        },
+      },
       {
         id: "customer",
         header: "Customer",
@@ -360,7 +432,8 @@ function CustomersContent() {
         },
       },
     ],
-    [router, has, currentUserUuid]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [router, has, currentUserUuid, selectedRefs, customers]
   )
 
   return (
@@ -465,6 +538,26 @@ function CustomersContent() {
         ) : null}
       </div>
 
+      {selectedCount > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
+          <span className="text-sm">
+            {selectedCount} selected
+          </span>
+          <PermissionGate permission={PERMISSIONS.CUSTOMER.MANAGE}>
+            <Button size="sm" onClick={() => setBulkOpen(true)}>
+              Submit customers
+            </Button>
+          </PermissionGate>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setSelectedRefs({})}
+          >
+            Clear
+          </Button>
+        </div>
+      ) : null}
+
       <DataTable
         columns={columns}
         data={customers}
@@ -531,6 +624,15 @@ function CustomersContent() {
         open={importHistoryOpen}
         onOpenChange={setImportHistoryOpen}
         companyUuid={companyUuid}
+      />
+
+      <CustomerBulkActionDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        companyUuid={companyUuid}
+        action="SUBMIT"
+        customers={Object.values(selectedRefs)}
+        onDone={() => setSelectedRefs({})}
       />
     </div>
   )

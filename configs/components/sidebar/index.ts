@@ -360,6 +360,34 @@ export const attendanceNav: MainNav = [
     icon: CalendarRange,
     permission: PERMISSIONS.ATTENDANCE.SHIFT_VIEW,
   },
+  {
+    title: "Leave Requests",
+    url: "/leave",
+    icon: CalendarOff,
+    permission: PERMISSIONS.LEAVE.VIEW_ALL,
+  },
+  {
+    title: "Leave Types",
+    url: "/leave/types",
+    icon: ClipboardList,
+    permission: PERMISSIONS.LEAVE.VIEW_ALL,
+  },
+  {
+    title: "Leave Balances",
+    url: "/leave/balances",
+    icon: Wallet,
+    permission: PERMISSIONS.LEAVE.VIEW_ALL,
+  },
+]
+
+/** Primary Management — distributor purchase orders on mapped suppliers. */
+export const primaryManagementNav: MainNav = [
+  {
+    title: "Purchase Order",
+    url: "/purchase-orders",
+    icon: ShoppingCart,
+    permission: PERMISSIONS.PRIMARY_ORDER.VIEW,
+  },
 ]
 
 /** Inventory — distributor godowns and stock documents. */
@@ -453,6 +481,12 @@ export const primaryNav: MainNav = [
     url: "#",
     icon: CalendarCheck,
     items: flattenNav(attendanceNav),
+  },
+  {
+    title: "Primary Management",
+    url: "#",
+    icon: Package,
+    items: flattenNav(primaryManagementNav),
   },
 ]
 
@@ -548,8 +582,9 @@ export const navGroups: NavGroup[] = [
       },
       {
         title: "Purchase Order",
-        url: "/primary/purchase-orders",
+        url: "/purchase-orders",
         icon: ShoppingCart,
+        permission: PERMISSIONS.PRIMARY_ORDER.VIEW,
       },
       {
         title: "Purchase Return",

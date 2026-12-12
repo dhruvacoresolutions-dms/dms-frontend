@@ -1410,7 +1410,9 @@ export function CustomerFormWizard({
         toast.success(
           created.lifecycleStatus === "ACTIVE"
             ? "Customer created and activated"
-            : "Customer created as draft",
+            : created.lifecycleStatus === "SUBMITTED"
+              ? "Customer created and submitted for approval"
+              : "Customer created as draft",
           extras.length
             ? { description: `Added ${extras.join(", ")}.` }
             : undefined

@@ -31,6 +31,7 @@ const STATUS_OPTIONS: { value: "ALL" | CorrectionStatus; label: string }[] = [
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
   { value: "CANCELLED", label: "Cancelled" },
+  { value: "REVOKED", label: "Revoked" },
 ]
 
 function formatDateTime(iso?: string | null): string {
