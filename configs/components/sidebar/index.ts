@@ -380,6 +380,16 @@ export const attendanceNav: MainNav = [
   },
 ]
 
+/** Primary Management — distributor purchase orders on mapped suppliers. */
+export const primaryManagementNav: MainNav = [
+  {
+    title: "Purchase Order",
+    url: "/purchase-orders",
+    icon: ShoppingCart,
+    permission: PERMISSIONS.PRIMARY_ORDER.VIEW,
+  },
+]
+
 /** Inventory — distributor godowns and stock documents. */
 export const inventoryNav: MainNav = [
   {
@@ -471,6 +481,12 @@ export const primaryNav: MainNav = [
     url: "#",
     icon: CalendarCheck,
     items: flattenNav(attendanceNav),
+  },
+  {
+    title: "Primary Management",
+    url: "#",
+    icon: Package,
+    items: flattenNav(primaryManagementNav),
   },
 ]
 

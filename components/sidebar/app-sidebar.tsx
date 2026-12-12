@@ -10,6 +10,7 @@ import { NavCompanyCalendar } from "@/components/sidebar/nav-company-calendar"
 import { NavAttendance } from "@/components/sidebar/nav-attendance"
 import { NavSfa } from "@/components/sidebar/nav-sfa"
 import { NavInventory } from "@/components/sidebar/nav-inventory"
+import { NavPrimaryManagement } from "@/components/sidebar/nav-primary-management"
 import { CompaniesNav } from "@/components/sidebar/companies-nav"
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar"
 import {
@@ -18,6 +19,7 @@ import {
   companyCalendarNav,
   inventoryNav,
   mainNav,
+  primaryManagementNav,
   organizationNav,
   productPricingNav,
   sfaNav,
@@ -37,6 +39,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const sfaItems = useFilteredMainNav(sfaNav)
   const attendanceItems = useFilteredMainNav(attendanceNav)
   const inventoryItems = useFilteredMainNav(inventoryNav)
+  const primaryManagementItems = useFilteredMainNav(primaryManagementNav)
   const { state, isMobile, setOpen } = useSidebar()
 
   // Hover-to-expand when collapsed to icon mode (desktop only).
@@ -101,6 +104,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <NavSfa items={sfaItems} />
             <NavAttendance items={attendanceItems} />
             <NavInventory items={inventoryItems} />
+            <NavPrimaryManagement items={primaryManagementItems} />
             <NavCompanyCalendar items={companyCalendarItems} />
             <NavAccessControl items={accessControlItems} />
             {/* <NavGroups groups={filteredGroups} /> */}
