@@ -158,7 +158,7 @@ export function NavSales({ items }: { items: MainNav }) {
   if (items.length === 0) return null
 
   return (
-    <CollapsibleNavGroup label="Sales" icon={ClipboardList}>
+    <CollapsibleNavGroup label="Secondary Management" icon={ClipboardList}>
       <SidebarMenu>
         {renderNavItems(
           items,

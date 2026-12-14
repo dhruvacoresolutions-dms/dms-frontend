@@ -499,7 +499,7 @@ export const primaryNav: MainNav = [
     items: flattenNav(primaryManagementNav),
   },
   {
-    title: "Sales",
+    title: "Secondary Management",
     url: "#",
     icon: ClipboardList,
     items: flattenNav(salesNav),
