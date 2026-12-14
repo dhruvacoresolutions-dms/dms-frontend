@@ -21,6 +21,8 @@ type CollapsibleNavGroupProps = {
   icon?: LucideIcon
   defaultOpen?: boolean
   className?: string
+  /** Extra classes for the heading label (e.g. tighter tracking for long names). */
+  labelClassName?: string
   children: React.ReactNode
 }
 
@@ -34,6 +36,7 @@ export function CollapsibleNavGroup({
   icon: Icon,
   defaultOpen = true,
   className,
+  labelClassName,
   children,
 }: CollapsibleNavGroupProps) {
   const { state, isMobile } = useSidebar()
@@ -51,10 +54,13 @@ export function CollapsibleNavGroup({
     >
       <SidebarGroupLabel
         render={<CollapsibleTrigger />}
-        className="mb-2 w-full cursor-pointer rounded-none border-b border-sidebar-border/60 pb-2 font-extrabold tracking-widest text-sidebar-foreground/70 uppercase transition-colors select-none hover:text-sidebar-foreground [&>svg]:text-sidebar-foreground/70"
+        className={cn(
+          "mb-2 w-full cursor-pointer rounded-none border-b border-sidebar-border/60 pb-2 font-extrabold tracking-widest text-sidebar-foreground/70 uppercase transition-colors select-none hover:text-sidebar-foreground [&>svg]:text-sidebar-foreground/70",
+          labelClassName
+        )}
       >
-        {Icon ? <Icon className="size-3.5" /> : null}
-        <span>{label}</span>
+        {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
+        <span className="whitespace-nowrap">{label}</span>
         <ChevronRightIcon
           aria-hidden="true"
           className={cn(
