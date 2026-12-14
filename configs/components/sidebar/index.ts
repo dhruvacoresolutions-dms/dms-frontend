@@ -380,6 +380,16 @@ export const attendanceNav: MainNav = [
   },
 ]
 
+/** Sales — secondary order booking per distributor (incl. SFA-created orders). */
+export const salesNav: MainNav = [
+  {
+    title: "Sales Orders",
+    url: "/sales-orders",
+    icon: ClipboardList,
+    permission: PERMISSIONS.ORDER.VIEW,
+  },
+]
+
 /** Primary Management — distributor purchase orders on mapped suppliers. */
 export const primaryManagementNav: MainNav = [
   {
@@ -487,6 +497,12 @@ export const primaryNav: MainNav = [
     url: "#",
     icon: Package,
     items: flattenNav(primaryManagementNav),
+  },
+  {
+    title: "Secondary Management",
+    url: "#",
+    icon: ClipboardList,
+    items: flattenNav(salesNav),
   },
 ]
 

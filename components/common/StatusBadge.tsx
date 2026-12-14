@@ -60,6 +60,9 @@ const statusVariants: Record<string, string> = {
   // ── Bulk import outcomes ─────────────────────────────────────────────────
   PARTIAL:
     "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  // ── Sales orders ─────────────────────────────────────────────────────────
+  SERVICED:
+    "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300",
   // ── Primary orders ───────────────────────────────────────────────────────
   SYNC_PENDING:
     "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
