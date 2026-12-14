@@ -301,6 +301,13 @@ export const PERMISSIONS = {
     VIEW: "SUPPLIER_MAPPING_VIEW",
     MANAGE: "SUPPLIER_MAPPING_MANAGE",
   },
+  /** Secondary (sales) order booking per distributor. */
+  ORDER: {
+    VIEW: "ORDER_VIEW",
+    CREATE: "ORDER_CREATE",
+    UPDATE: "ORDER_UPDATE",
+    CANCEL: "ORDER_CANCEL",
+  },
   ACCOUNTING_PERIOD: {
     CLOSE: "ACCOUNTING_PERIOD_CLOSE",
     REOPEN: "ACCOUNTING_PERIOD_REOPEN",
