@@ -10,14 +10,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable"
+import { EntityCombobox } from "@/components/common/EntityCombobox"
 import { LoadingState } from "@/components/common/LoadingState"
 import { ErrorState } from "@/components/common/ErrorState"
 import { ConfirmDialog } from "@/components/common/ConfirmDialog"
@@ -38,6 +32,7 @@ import {
 import type { AccessAssignmentResponse } from "@/features/users/api/user.types"
 import { toast } from "sonner"
 import { getApiErrorMessage } from "@/lib/api/api-error"
+import { useAuthStore } from "@/stores/auth-store"
 
 type Props = {
   companyUuid: string
@@ -45,6 +40,10 @@ type Props = {
 }
 
 export function UserAssignmentsSection({ companyUuid, userUuid }: Props) {
+  const sessionCompanyUuid =
+    useAuthStore((s) => s.session?.user?.companyUuid) ?? companyUuid
+  const resolvedCompanyUuid =
+    companyUuid !== "current" ? companyUuid : sessionCompanyUuid
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
   const [psDialogOpen, setPsDialogOpen] = useState(false)
   const [selectedRole, setSelectedRole] = useState<string>("")
@@ -62,7 +61,45 @@ export function UserAssignmentsSection({ companyUuid, userUuid }: Props) {
   const assignRoleMutation = useAssignRole(companyUuid, userUuid)
   const removeRoleMutation = useRemoveRoleAssignment(companyUuid, userUuid)
   const assignPsMutation = useAssignPermissionSet(companyUuid, userUuid)
-  const removePsMutation = useRemovePermissionSetAssignment(companyUuid, userUuid)
+  const removePsMutation = useRemovePermissionSetAssignment(
+    companyUuid,
+    userUuid
+  )
+
+  // BE varies between `permissionSetUuid`/`roleUuid` and legacy `publicId` —
+  // normalize so option keys and emitted values are always a stable id.
+  const roleOptions = useMemo(
+    () =>
+      (roles.data ?? [])
+        .filter((r) => !roleAssignments.data?.some((a) => a.code === r.code))
+        .map((r) => ({
+          id:
+            r.roleUuid ??
+            (r as unknown as { publicId?: string }).publicId ??
+            r.code,
+          label: r.name,
+          sub: r.code,
+        })),
+    [roles.data, roleAssignments.data]
+  )
+  const selectedRoleOption =
+    roleOptions.find((o) => o.id === selectedRole) ?? null
+
+  const psOptions = useMemo(
+    () =>
+      (permissionSets.data ?? [])
+        .filter((ps) => !psAssignments.data?.some((a) => a.code === ps.code))
+        .map((ps) => ({
+          id:
+            ps.permissionSetUuid ??
+            (ps as unknown as { publicId?: string }).publicId ??
+            ps.code,
+          label: ps.name,
+          sub: ps.code,
+        })),
+    [permissionSets.data, psAssignments.data]
+  )
+  const selectedPsOption = psOptions.find((o) => o.id === selectedPs) ?? null
 
   const roleColumns = useMemo<DataTableColumn<AccessAssignmentResponse>[]>(
     () => [
@@ -148,7 +185,8 @@ export function UserAssignmentsSection({ companyUuid, userUuid }: Props) {
     []
   )
 
-  if (roleAssignments.isLoading || psAssignments.isLoading) return <LoadingState />
+  if (roleAssignments.isLoading || psAssignments.isLoading)
+    return <LoadingState />
   if (roleAssignments.error || psAssignments.error) return <ErrorState />
 
   return (
@@ -157,76 +195,79 @@ export function UserAssignmentsSection({ companyUuid, userUuid }: Props) {
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold">Role Assignments</h3>
           <PermissionGate permission={PERMISSIONS.ROLE.ASSIGN}>
-            <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+            <Dialog
+              open={roleDialogOpen}
+              onOpenChange={(open) => {
+                setRoleDialogOpen(open)
+                if (!open) setSelectedRole("")
+              }}
+            >
               <DialogTrigger render={<Button size="sm" />}>
                 <Plus className="mr-2 size-4" />
                 Assign Role
               </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Assign Role</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <Select value={selectedRole} onValueChange={(v) => { if (v !== null) setSelectedRole(v) }}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {roles.data
-                      ?.filter(
-                        (r) =>
-                          !roleAssignments.data?.some(
-                            (a) => a.code === r.code
-                          )
-                      )
-                      .map((role) => (
-                        <SelectItem
-                          key={role.roleUuid}
-                          value={role.roleUuid}
-                        >
-                          {role.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setRoleDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    disabled={!selectedRole || assignRoleMutation.isPending}
-                    onClick={() => {
-                      if (!selectedRole) return
-                      assignRoleMutation.mutate(
-                        {
-                          rolePublicId: selectedRole,
-                          contextType: "COMPANY",
-                          scopeType: "COMPANY",
-                        },
-                        {
-                          onSuccess: () => {
-                            toast.success("Role assigned successfully")
-                            setRoleDialogOpen(false)
-                            setSelectedRole("")
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Assign Role</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <EntityCombobox
+                    companyUuid={companyUuid}
+                    value={selectedRole || null}
+                    onValueChange={(v) => setSelectedRole(v ?? "")}
+                    options={roleOptions}
+                    selectedOption={selectedRoleOption}
+                    loading={roles.isLoading}
+                    placeholder="Select a role"
+                    emptyText="No roles found."
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setRoleDialogOpen(false)
+                        setSelectedRole("")
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      disabled={!selectedRole || assignRoleMutation.isPending}
+                      onClick={() => {
+                        if (!selectedRole) return
+                        assignRoleMutation.mutate(
+                          {
+                            rolePublicId: selectedRole,
+                            contextType: "COMPANY",
+                            // BE requires context and scope to be the request company.
+                            contextUuid: resolvedCompanyUuid,
+                            scopeType: "COMPANY",
+                            scopePublicId: resolvedCompanyUuid,
                           },
-                          onError: (error) => {
-                            toast.error(
-                              getApiErrorMessage(error, "Failed to assign role")
-                            )
-                          },
-                        }
-                      )
-                    }}
-                  >
-                    {assignRoleMutation.isPending ? "Assigning..." : "Assign"}
-                  </Button>
+                          {
+                            onSuccess: () => {
+                              toast.success("Role assigned successfully")
+                              setRoleDialogOpen(false)
+                              setSelectedRole("")
+                            },
+                            onError: (error) => {
+                              toast.error(
+                                getApiErrorMessage(
+                                  error,
+                                  "Failed to assign role"
+                                )
+                              )
+                            },
+                          }
+                        )
+                      }}
+                    >
+                      {assignRoleMutation.isPending ? "Assigning..." : "Assign"}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+              </DialogContent>
+            </Dialog>
           </PermissionGate>
         </div>
 
@@ -245,75 +286,74 @@ export function UserAssignmentsSection({ companyUuid, userUuid }: Props) {
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold">Permission Set Assignments</h3>
           <PermissionGate permission={PERMISSIONS.PERMISSION_SET.ASSIGN}>
-            <Dialog open={psDialogOpen} onOpenChange={setPsDialogOpen}>
+            <Dialog
+              open={psDialogOpen}
+              onOpenChange={(open) => {
+                setPsDialogOpen(open)
+                if (!open) setSelectedPs("")
+              }}
+            >
               <DialogTrigger render={<Button size="sm" />}>
                 <Plus className="mr-2 size-4" />
                 Assign Permission Set
               </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Assign Permission Set</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <Select value={selectedPs} onValueChange={(v) => { if (v !== null) setSelectedPs(v) }}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a permission set" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {permissionSets.data
-                      ?.filter(
-                        (ps) =>
-                          !psAssignments.data?.some(
-                            (a) => a.code === ps.code
-                          )
-                      )
-                      .map((ps) => (
-                        <SelectItem
-                          key={ps.permissionSetUuid}
-                          value={ps.permissionSetUuid}
-                        >
-                          {ps.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setPsDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    disabled={!selectedPs || assignPsMutation.isPending}
-                    onClick={() => {
-                      if (!selectedPs) return
-                      assignPsMutation.mutate(
-                        { permissionSetPublicId: selectedPs },
-                        {
-                          onSuccess: () => {
-                            toast.success("Permission set assigned successfully")
-                            setPsDialogOpen(false)
-                            setSelectedPs("")
-                          },
-                          onError: (error) => {
-                            toast.error(
-                              getApiErrorMessage(
-                                error,
-                                "Failed to assign permission set"
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Assign Permission Set</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <EntityCombobox
+                    companyUuid={companyUuid}
+                    value={selectedPs || null}
+                    onValueChange={(v) => setSelectedPs(v ?? "")}
+                    options={psOptions}
+                    selectedOption={selectedPsOption}
+                    loading={permissionSets.isLoading}
+                    placeholder="Select a permission set"
+                    emptyText="No permission sets found."
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setPsDialogOpen(false)
+                        setSelectedPs("")
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      disabled={!selectedPs || assignPsMutation.isPending}
+                      onClick={() => {
+                        if (!selectedPs) return
+                        assignPsMutation.mutate(
+                          { permissionSetPublicId: selectedPs },
+                          {
+                            onSuccess: () => {
+                              toast.success(
+                                "Permission set assigned successfully"
                               )
-                            )
-                          },
-                        }
-                      )
-                    }}
-                  >
-                    {assignPsMutation.isPending ? "Assigning..." : "Assign"}
-                  </Button>
+                              setPsDialogOpen(false)
+                              setSelectedPs("")
+                            },
+                            onError: (error) => {
+                              toast.error(
+                                getApiErrorMessage(
+                                  error,
+                                  "Failed to assign permission set"
+                                )
+                              )
+                            },
+                          }
+                        )
+                      }}
+                    >
+                      {assignPsMutation.isPending ? "Assigning..." : "Assign"}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+              </DialogContent>
+            </Dialog>
           </PermissionGate>
         </div>
 
