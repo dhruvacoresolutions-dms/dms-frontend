@@ -36,11 +36,29 @@ The template is in `.env.example`. Copy it to `.env.local` and fill in real valu
 cp .env.example .env.local
 ```
 
-| Variable              | Required                      | Description                                        |
-| --------------------- | ----------------------------- | -------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL` | When the app talks to a backend | Base URL of the backend/API the frontend calls |
+| Variable              | Required             | Description                                                                                                                                             |
+| --------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL` | Local development only | Optional absolute backend URL override used only when `NODE_ENV=development` (for example `http://localhost:8000`). Ignored in staging and production builds. |
 
 > Env vars are only read once backend/auth is wired up — the app builds and runs today without any of them.
+
+## Dynamic API routing
+
+All browser API requests resolve their backend origin from the current frontend hostname:
+
+| Frontend hostname                              | Backend API URL                                    |
+| ---------------------------------------------- | -------------------------------------------------- |
+| `{company}-{environment}.microlence.com`       | `https://{company}-api-{environment}.microlence.com` |
+| `app.{environment}.microlence.com`             | `https://api-{environment}.microlence.com`          |
+
+Supported environments are `dev`, `staging`, and `prod`. The base domain must be `microlence.com`. Unsupported hostnames fail safely instead of falling back to a same-origin `/api` path or an arbitrary API host. Because API routing is runtime hostname-based, adding a new company that follows this convention requires no frontend code change, rebuild, or redeployment.
+
+Infrastructure still required when onboarding a company or environment:
+
+1. Add the frontend custom domain to Vercel.
+2. Create the matching Cloudflare DNS record with proxy disabled (DNS Only / grey cloud).
+3. Ensure the matching `https://{company}-api-{environment}.microlence.com` (or `https://api-{environment}.microlence.com` for the platform) hostname resolves to the backend.
+4. Configure the tenant in the backend.
 
 ## Running the app
 
@@ -81,21 +99,18 @@ Prerequisites: [Docker](https://docs.docker.com/get-docker/) 24+ (includes `dock
 
 The image is a multi-stage build (see `Dockerfile`): dependencies → `next build` → minimal `node:22-alpine` runner using Next.js [`standalone`](https://nextjs.org/docs/app/api-reference/config/next-config-js/output) output. It serves on port `3000` as non-root user `nextjs`.
 
-> `NEXT_PUBLIC_*` vars are baked into the client bundle at **build time**, not runtime. Rebuild the image (or pass a new `--build-arg`) whenever `NEXT_PUBLIC_API_URL` changes.
+> `NEXT_PUBLIC_*` vars are baked into the client bundle at **build time**, not runtime. `NEXT_PUBLIC_API_URL` is a local-development override only; production builds resolve API hosts dynamically from the browser hostname and do not require it.
 
 ```bash
 # 1. Build the image
-docker build \
-  -t dms-frontend \
-  --build-arg NEXT_PUBLIC_API_URL=https://api-staging.rahulpatel.online \
-  .
+docker build -t dms-frontend .
 
 # 2. Run it
 docker run --rm -p 3000:3000 dms-frontend
 # Open http://localhost:3000
 ```
 
-Custom backend / port:
+Custom local backend / port:
 
 ```bash
 docker build -t dms-frontend --build-arg NEXT_PUBLIC_API_URL=http://localhost:8000 .
@@ -105,10 +120,10 @@ docker run --rm -p 8080:3000 dms-frontend
 
 ### Docker Compose
 
-`compose.yaml` wires up the build arg and port from your environment, with staging defaults:
+`compose.yaml` wires up the build arg and port from your environment:
 
 ```bash
-# Defaults: NEXT_PUBLIC_API_URL=https://api-staging.rahulpatel.online, PORT=3000
+# Defaults: NEXT_PUBLIC_API_URL=http://localhost:8000, PORT=3000
 docker compose up --build
 
 # With overrides
@@ -132,8 +147,9 @@ The app is a standard Next.js project, so it can be deployed to [Vercel](https:/
 1. Push this repo to GitHub.
 2. In Vercel, **Add New → Project** and import the repository.
 3. Vercel auto-detects Next.js and defaults to `npm run build` (no build/install overrides needed).
-4. If the app uses environment variables later, add them under **Settings → Environment Variables** (there are no build-time env vars today).
+4. Add each frontend custom domain to the Vercel project (one deployment can serve all company and platform domains). Do not set `NEXT_PUBLIC_API_URL` for staging or production.
 5. Deploy. Production builds run with Node 22 LTS (see `.nvmrc` / `engines` in `package.json`); local development should use Node 22 too.
+6. For each domain, create a Cloudflare DNS record with proxy disabled (DNS Only / grey cloud) and ensure the corresponding API hostname resolves. See [Dynamic API routing](#dynamic-api-routing).
 
 Local CLI alternative:
 

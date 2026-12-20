@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
+import { AxiosError } from "axios"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -105,6 +106,15 @@ export function LoginForm() {
               router.push("/dashboard")
             },
             onError: (error) => {
+              // Invalid host/user combinations are intentionally generic 401s.
+              // Show the backend message exactly as received without hints.
+              if (error instanceof AxiosError && error.response?.status === 401) {
+                toast.error(
+                  getApiErrorMessage(error, "Login failed. Please try again.")
+                )
+                return
+              }
+
               const apiError = getApiError(error)
 
               if (apiError?.errors?.length) {

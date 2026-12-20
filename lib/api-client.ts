@@ -4,13 +4,15 @@ import {
   handlePasswordChangeRequired,
   handleUnauthorized,
 } from "@/lib/unauthorized-handler"
+import { getBrowserApiBaseUrl } from "@/lib/api-url"
+import {
+  COMPANY_CONTEXT_HEADER,
+  resolveCompanyContextHeader,
+} from "@/lib/company-context-header"
 import { syncServerClock } from "@/lib/server-clock"
 import { useAuthStore } from "@/stores/auth-store"
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api"
-
 export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
   timeout: 15_000,
 })
@@ -32,10 +34,6 @@ const NO_AUTH_HANDLING_PATHS = [
   "/api/v1/auth/logout",
 ]
 
-// All APIs (including /api/v1/permissions and /api/v1/permissions/matrix)
-// require X-Company-Context — nothing is excluded.
-const COMPANY_CONTEXT_EXCLUDE: string[] = []
-
 const SESSION_PROBE_TTL_MS = 60_000
 
 /**
@@ -43,7 +41,6 @@ const SESSION_PROBE_TTL_MS = 60_000
  * cannot recursively trigger another probe.
  */
 const probeClient = axios.create({
-  baseURL: API_BASE_URL,
   timeout: 5_000,
 })
 
@@ -64,11 +61,6 @@ function isNoAuthHandlingPath(url: string | undefined) {
   }
 
   return NO_AUTH_HANDLING_PATHS.some((path) => url.includes(path))
-}
-
-function isCompanyContextExcluded(url: string | undefined) {
-  if (!url) return false
-  return COMPANY_CONTEXT_EXCLUDE.some((path) => url.includes(path))
 }
 
 async function readErrorCode(error: AxiosError): Promise<string | undefined> {
@@ -129,7 +121,10 @@ function probeSession(): Promise<boolean> {
     try {
       const { data } = await probeClient.get<{ timestamp?: string }>(
         "/api/v1/auth/me",
-        { headers: { Authorization: `Bearer ${token}` } }
+        {
+          baseURL: getBrowserApiBaseUrl(),
+          headers: { Authorization: `Bearer ${token}` },
+        }
       )
 
       syncServerClock(data?.timestamp)
@@ -165,15 +160,30 @@ function shouldProbeSession(url: string | undefined) {
 }
 
 apiClient.interceptors.request.use((config) => {
-  const accessToken = useAuthStore.getState().session?.accessToken
-  const companyUuid = useAuthStore.getState().session?.user?.companyUuid
+  const session = useAuthStore.getState().session
+  const accessToken = session?.accessToken
+  const user = session?.user
+
+  // Resolve for each browser request; don't capture tenant routing in a shared
+  // client or fall back to a same-origin relative URL.
+  config.baseURL = getBrowserApiBaseUrl()
 
   if (accessToken && !isPublicPath(config.url)) {
     config.headers.Authorization = `Bearer ${accessToken}`
   }
 
-  if (companyUuid && !config.headers["X-Company-Context"] && !isCompanyContextExcluded(config.url)) {
-    config.headers["X-Company-Context"] = companyUuid
+  const requestedCompanyUuid = config.headers.get(COMPANY_CONTEXT_HEADER)
+  const companyContext = resolveCompanyContextHeader({
+    roles: user?.roles ?? [],
+    requestedCompanyUuid:
+      typeof requestedCompanyUuid === "string" ? requestedCompanyUuid : undefined,
+    url: config.url,
+  })
+
+  if (companyContext) {
+    config.headers.set(COMPANY_CONTEXT_HEADER, companyContext)
+  } else {
+    config.headers.delete(COMPANY_CONTEXT_HEADER)
   }
 
   // For FormData, let browser set correct multipart boundary – remove default JSON content-type
