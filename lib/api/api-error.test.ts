@@ -76,4 +76,23 @@ describe("api error envelope parsing", () => {
     expect(getApiError(new Error("boom"))).toBeUndefined()
     expect(getApiErrorMessage(new Error("boom"), "Try again")).toBe("Try again")
   })
+
+  it("preserves the backend 401 message exactly", () => {
+    const backendMessage = "Invalid credentials."
+    const error = axiosError(
+      {
+        success: false,
+        code: "UNAUTHORIZED",
+        message: backendMessage,
+        correlationId: null,
+        errors: [],
+        timestamp: "2026-12-20T10:00:00Z",
+      },
+      401
+    )
+
+    expect(getApiErrorMessage(error, "Login failed. Please try again.")).toBe(
+      backendMessage
+    )
+  })
 })
