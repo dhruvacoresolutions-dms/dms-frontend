@@ -275,6 +275,19 @@ export function PrimaryOrderCreateDialog({
                               : ""}
                             {p.taxRate != null ? ` · ${p.taxRate}% tax` : ""}
                           </p>
+                          {p.size || p.brandName || p.oemPartNumber ? (
+                            <p className="text-xs text-muted-foreground">
+                              {[
+                                p.size,
+                                p.brandName,
+                                p.oemPartNumber
+                                  ? `OEM ${p.oemPartNumber}`
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          ) : null}
                         </div>
                         {!p.orderable ? (
                           <Badge variant="outline">No purchase rate</Badge>

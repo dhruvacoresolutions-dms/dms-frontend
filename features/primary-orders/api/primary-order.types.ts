@@ -197,6 +197,10 @@ export type ProductOption = {
   purchaseRate: number | null
   taxRate: number | null
   orderable: boolean
+  size?: string | null
+  brandUuid?: string | null
+  brandName?: string | null
+  oemPartNumber?: string | null
 }
 
 /** Distributor → supplier mapping (company-scoped routes). */
