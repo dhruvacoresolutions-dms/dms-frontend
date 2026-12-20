@@ -12,4 +12,6 @@ export const companyKeys = {
     [...companyKeys.detail(companyUuid), "addresses", params] as const,
   features: (companyUuid: string) =>
     [...companyKeys.detail(companyUuid), "features"] as const,
+  loginDomains: (companyUuid: string) =>
+    [...companyKeys.detail(companyUuid), "login-domains"] as const,
 } as const

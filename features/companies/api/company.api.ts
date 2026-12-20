@@ -13,6 +13,8 @@ import type {
   PageResponse,
   CompanyListParams,
   CompanyAddressListParams,
+  TenantDomainResponse,
+  CreateTenantDomainRequest,
 } from "./company.types"
 
 function resolveCompanyUuid(companyUuid: string): string {
@@ -108,4 +110,63 @@ export async function updateCompanyFeatures(
     headers: { "X-Company-Context": resolved },
   })
   return data.data
+}
+
+// Login domains (tenant hostnames). Platform Super Admin only on the backend.
+// BusinessAuthorizationInterceptor requires X-Company-Context to equal the
+// path companyUuid for every /companies/{uuid}/... route (login-domains is
+// not in its direct-company exception list), otherwise it returns
+// 403 CROSS_TENANT_ACCESS_DENIED "A verified company context is required".
+export async function getCompanyLoginDomains(companyUuid: string) {
+  const resolved = resolveCompanyUuid(companyUuid)
+  const { data } = await apiClient.get<
+    ApiSuccessResponse<TenantDomainResponse[]>
+  >(`/api/v1/companies/${resolved}/login-domains`, {
+    headers: { "X-Company-Context": resolved },
+  })
+  return data.data
+}
+
+export async function addCompanyLoginDomain(
+  companyUuid: string,
+  input: CreateTenantDomainRequest
+) {
+  const resolved = resolveCompanyUuid(companyUuid)
+  const { data } = await apiClient.post<
+    ApiSuccessResponse<TenantDomainResponse>
+  >(`/api/v1/companies/${resolved}/login-domains`, input, {
+    headers: { "X-Company-Context": resolved },
+  })
+  return data.data
+}
+
+export async function setPrimaryCompanyLoginDomain(
+  companyUuid: string,
+  domainUuid: string
+) {
+  const resolved = resolveCompanyUuid(companyUuid)
+  const { data } = await apiClient.patch<
+    ApiSuccessResponse<TenantDomainResponse>
+  >(
+    `/api/v1/companies/${resolved}/login-domains/${domainUuid}/primary`,
+    undefined,
+    { headers: { "X-Company-Context": resolved } }
+  )
+  return data.data
+}
+
+export async function setCompanyLoginDomainStatus(
+  companyUuid: string,
+  domainUuid: string,
+  active: boolean
+) {
+  const resolved = resolveCompanyUuid(companyUuid)
+  await apiClient.patch<ApiSuccessResponse<null>>(
+    `/api/v1/companies/${resolved}/login-domains/${domainUuid}/status`,
+    undefined,
+    {
+      params: { active },
+      headers: { "X-Company-Context": resolved },
+    }
+  )
 }

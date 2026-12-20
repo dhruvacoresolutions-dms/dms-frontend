@@ -13,7 +13,10 @@ import { ErrorState } from "@/components/common/ErrorState"
 import { useCompany } from "@/features/companies/hooks/use-company"
 import { CompanyAddressesTab } from "@/features/companies/components/CompanyAddressesTab"
 import { CompanyFeaturesTab } from "@/features/companies/components/CompanyFeaturesTab"
+import { CompanyLoginDomainsTab } from "@/features/companies/components/CompanyLoginDomainsTab"
 import { CompanyStatusDialog } from "@/features/companies/components/CompanyStatusDialog"
+import { useAuthStore } from "@/stores/auth-store"
+import { PLATFORM_ADMIN_ROLE } from "@/lib/company-context-header"
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -27,6 +30,9 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 export default function CompanyDetailPage() {
   const params = useParams<{ companyUuid: string }>()
   const companyUuid = params.companyUuid
+  const isPlatformAdmin = useAuthStore(
+    (s) => s.session?.user?.roles.includes(PLATFORM_ADMIN_ROLE) ?? false
+  )
   const [statusOpen, setStatusOpen] = useState(false)
 
   const { data: company, isLoading, error, refetch } = useCompany(companyUuid)
@@ -60,6 +66,9 @@ export default function CompanyDetailPage() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="addresses">Addresses</TabsTrigger>
           <TabsTrigger value="features">Features</TabsTrigger>
+          {isPlatformAdmin ? (
+            <TabsTrigger value="login-domains">Login Domains</TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -144,6 +153,12 @@ export default function CompanyDetailPage() {
         <TabsContent value="features">
           <CompanyFeaturesTab companyUuid={companyUuid} />
         </TabsContent>
+
+        {isPlatformAdmin ? (
+          <TabsContent value="login-domains">
+            <CompanyLoginDomainsTab companyUuid={companyUuid} />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       <CompanyStatusDialog

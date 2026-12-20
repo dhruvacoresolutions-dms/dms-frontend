@@ -139,6 +139,26 @@ export type FeatureEntitlementRequest = {
   enabledFeatures: string[]
 }
 
+/** Backend `TenantDomainResponse` (login-domain endpoints). */
+export type LoginDomainApplication =
+  | "ADMIN_WEB"
+  | "SFA_MOBILE"
+  | "LOYALTY_MOBILE"
+
+export type TenantDomainResponse = {
+  publicId: string
+  hostname: string
+  application: LoginDomainApplication | string
+  primary: boolean
+  status: string
+}
+
+export type CreateTenantDomainRequest = {
+  hostname: string
+  application: LoginDomainApplication
+  primary: boolean
+}
+
 export type PageResponse<T> = {
   content: T[]
   page: number
