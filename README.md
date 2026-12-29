@@ -38,7 +38,7 @@ cp .env.example .env.local
 
 | Variable              | Required             | Description                                                                                                                                             |
 | --------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL` | Local development only | Optional absolute backend URL override used only when `NODE_ENV=development` (for example `http://localhost:8000`). Ignored in staging and production builds. |
+| `NEXT_PUBLIC_API_URL` | Local development only | Optional absolute backend URL override used only when `NODE_ENV=development` (for example `http://localhost:8000`). Ignored in UAT and production builds. |
 
 > Env vars are only read once backend/auth is wired up — the app builds and runs today without any of them.
 
@@ -46,18 +46,22 @@ cp .env.example .env.local
 
 All browser API requests resolve their backend origin from the current frontend hostname:
 
-| Frontend hostname                              | Backend API URL                                    |
-| ---------------------------------------------- | -------------------------------------------------- |
-| `{company}-{environment}.microlence.com`       | `https://{company}-api-{environment}.microlence.com` |
-| `app.{environment}.microlence.com`             | `https://api-{environment}.microlence.com`          |
+| Env  | Frontend hostname          | Backend API URL                      |
+| ---- | -------------------------- | ------------------------------------ |
+| Dev  | `luman-dev.microlence.com` | `https://api-luman-dev.microlence.com` |
+| UAT  | `luman-uat.microlence.com` | `https://api-luman-uat.microlence.com` |
+| PROD | `luman.microlence.com`     | `https://api-luman.microlence.com`   |
+| Dev  | `app-dev.microlence.com`   | `https://api-app-dev.microlence.com` |
+| UAT  | `app-uat.microlence.com`   | `https://api-app-uat.microlence.com` |
+| PROD | `app.microlence.com`       | `https://api-app.microlence.com`     |
 
-Supported environments are `dev`, `staging`, and `prod`. The base domain must be `microlence.com`. Unsupported hostnames fail safely instead of falling back to a same-origin `/api` path or an arbitrary API host. Because API routing is runtime hostname-based, adding a new company that follows this convention requires no frontend code change, rebuild, or redeployment.
+Every `*.microlence.com` hostname resolves to the backend by simply prefixing `api-` to the frontend hostname. Unsupported hostnames fail safely instead of falling back to a same-origin `/api` path or an arbitrary API host. Because API routing is runtime hostname-based, adding a new company that follows this convention requires no frontend code change, rebuild, or redeployment.
 
 Infrastructure still required when onboarding a company or environment:
 
 1. Add the frontend custom domain to Vercel.
 2. Create the matching Cloudflare DNS record with proxy disabled (DNS Only / grey cloud).
-3. Ensure the matching `https://{company}-api-{environment}.microlence.com` (or `https://api-{environment}.microlence.com` for the platform) hostname resolves to the backend.
+3. Ensure the matching `https://api-{frontend-hostname}` hostname resolves to the backend.
 4. Configure the tenant in the backend.
 
 ## Running the app
@@ -147,7 +151,7 @@ The app is a standard Next.js project, so it can be deployed to [Vercel](https:/
 1. Push this repo to GitHub.
 2. In Vercel, **Add New → Project** and import the repository.
 3. Vercel auto-detects Next.js and defaults to `npm run build` (no build/install overrides needed).
-4. Add each frontend custom domain to the Vercel project (one deployment can serve all company and platform domains). Do not set `NEXT_PUBLIC_API_URL` for staging or production.
+4. Add each frontend custom domain to the Vercel project (one deployment can serve all company and platform domains). Do not set `NEXT_PUBLIC_API_URL` for UAT or production.
 5. Deploy. Production builds run with Node 22 LTS (see `.nvmrc` / `engines` in `package.json`); local development should use Node 22 too.
 6. For each domain, create a Cloudflare DNS record with proxy disabled (DNS Only / grey cloud) and ensure the corresponding API hostname resolves. See [Dynamic API routing](#dynamic-api-routing).
 
