@@ -103,7 +103,7 @@ Prerequisites: [Docker](https://docs.docker.com/get-docker/) 24+ (includes `dock
 
 The image is a multi-stage build (see `Dockerfile`): dependencies → `next build` → minimal `node:22-alpine` runner using Next.js [`standalone`](https://nextjs.org/docs/app/api-reference/config/next-config-js/output) output. It serves on port `3000` as non-root user `nextjs`.
 
-> `NEXT_PUBLIC_*` vars are baked into the client bundle at **build time**, not runtime. `NEXT_PUBLIC_API_URL` is a local-development override only; production builds resolve API hosts dynamically from the browser hostname and do not require it.
+> `NEXT_PUBLIC_*` vars are baked into the client bundle at **build time**, not runtime. `NEXT_PUBLIC_API_URL` is a local-development override only; the production image resolves API hosts dynamically from the browser hostname (`*.microlence.com`), so opening it at `http://localhost:3000` will fail with `Unsupported application hostname: localhost`. To test locally, either run `npm run dev` with `NEXT_PUBLIC_API_URL` set, or map a `*.microlence.com` hostname to `127.0.0.1` and point its `api-` counterpart to your backend.
 
 ```bash
 # 1. Build the image
@@ -111,27 +111,25 @@ docker build -t dms-frontend .
 
 # 2. Run it
 docker run --rm -p 3000:3000 dms-frontend
-# Open http://localhost:3000
+# Open via a configured *.microlence.com domain (see Dynamic API routing)
 ```
 
-Custom local backend / port:
+Custom port:
 
 ```bash
-docker build -t dms-frontend --build-arg NEXT_PUBLIC_API_URL=http://localhost:8000 .
 docker run --rm -p 8080:3000 dms-frontend
-# Open http://localhost:8080
 ```
 
 ### Docker Compose
 
-`compose.yaml` wires up the build arg and port from your environment:
+`compose.yaml` wires up the port from your environment:
 
 ```bash
-# Defaults: NEXT_PUBLIC_API_URL=http://localhost:8000, PORT=3000
+# Default: PORT=3000
 docker compose up --build
 
-# With overrides
-NEXT_PUBLIC_API_URL=http://localhost:8000 PORT=3000 docker compose up --build
+# With a custom port
+PORT=8080 docker compose up --build
 
 # Detached + teardown
 docker compose up --build -d
@@ -141,7 +139,7 @@ docker compose down
 
 ### Notes
 
-- `.env*` files are excluded via `.dockerignore` (only `.env.example` ships), so don't rely on them inside the image — use `--build-arg` / compose `args` for `NEXT_PUBLIC_*` and `-e` / `environment` for runtime vars.
+- `.env*` files are excluded via `.dockerignore` (only `.env.example` ships), so don't rely on them inside the image. Production API routing comes from the browser hostname, not `NEXT_PUBLIC_API_URL`.
 - No volumes are configured; the container is stateless. `restart: unless-stopped` is set in `compose.yaml`.
 
 ## Deploying to Vercel
