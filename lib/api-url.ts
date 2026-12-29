@@ -1,15 +1,8 @@
 const BASE_DOMAIN = "microlence.com"
-const SUPPORTED_ENVIRONMENTS = ["dev", "staging", "prod"] as const
-
-export type ApiEnvironment = (typeof SUPPORTED_ENVIRONMENTS)[number]
 
 type ApiUrlOptions = {
   nodeEnv?: string
   localApiUrl?: string
-}
-
-function isApiEnvironment(value: string): value is ApiEnvironment {
-  return SUPPORTED_ENVIRONMENTS.some((environment) => environment === value)
 }
 
 function validateLocalOverride(apiUrl: string): string {
@@ -34,6 +27,18 @@ function validateLocalOverride(apiUrl: string): string {
   return parsed.toString().replace(/\/$/, "")
 }
 
+// Every supported frontend host maps to the backend by prefixing "api-":
+// Env  - FE Domain                - BE Domain
+// Dev  - luman-dev.microlence.com - api-luman-dev.microlence.com
+// UAT  - luman-uat.microlence.com - api-luman-uat.microlence.com
+// PROD - luman.microlence.com     - api-luman.microlence.com
+// Dev  - app-dev.microlence.com   - api-app-dev.microlence.com
+// UAT  - app-uat.microlence.com   - api-app-uat.microlence.com
+// PROD - app.microlence.com       - api-app.microlence.com
+const HOST_PATTERN = new RegExp(
+  `^[a-z0-9]+(?:-[a-z0-9]+)*(?:\\.[a-z0-9]+(?:-[a-z0-9]+)*)*\\.${BASE_DOMAIN}$`
+)
+
 /**
  * Resolve an API origin only for the explicitly supported Microlence hosts.
  * The public env override is intentionally honored only in local development.
@@ -50,26 +55,9 @@ export function resolveApiBaseUrl(
   }
 
   const normalizedHostname = hostname.toLowerCase().replace(/\.$/, "")
-  const platformMatch = normalizedHostname.match(
-    new RegExp(`^app\\.(${SUPPORTED_ENVIRONMENTS.join("|")})\\.${BASE_DOMAIN}$`)
-  )
 
-  if (platformMatch && isApiEnvironment(platformMatch[1])) {
-    return `https://api-${platformMatch[1]}.${BASE_DOMAIN}`
-  }
-
-  const companyMatch = normalizedHostname.match(
-    new RegExp(
-      `^([a-z0-9]+(?:-[a-z0-9]+)*)-(${SUPPORTED_ENVIRONMENTS.join("|")})\\.${BASE_DOMAIN}$`
-    )
-  )
-
-  if (
-    companyMatch &&
-    companyMatch[1] !== "app" &&
-    isApiEnvironment(companyMatch[2])
-  ) {
-    return `https://${companyMatch[1]}-api-${companyMatch[2]}.${BASE_DOMAIN}`
+  if (HOST_PATTERN.test(normalizedHostname)) {
+    return `https://api-${normalizedHostname}`
   }
 
   throw new Error(`Unsupported application hostname: ${hostname}`)

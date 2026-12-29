@@ -52,7 +52,7 @@ describe("company login-domain API", () => {
   beforeEach(() => {
     lastConfig = null
     apiClient.defaults.adapter = captureAdapter
-    setHostname("app.dev.microlence.com")
+    setHostname("app-dev.microlence.com")
     useAuthStore.setState({
       session: {
         accessToken: "platform-token",
@@ -83,7 +83,7 @@ describe("company login-domain API", () => {
 
     expect(lastConfig?.method).toBe("get")
     expect(lastConfig?.url).toBe(companiesBase)
-    expect(lastConfig?.baseURL).toBe("https://api-dev.microlence.com")
+    expect(lastConfig?.baseURL).toBe("https://api-app-dev.microlence.com")
     // BusinessAuthorizationInterceptor rejects company-scoped paths without a
     // verified X-Company-Context matching the path companyUuid.
     expect(lastConfig?.headers.get("X-Company-Context")).toBe(COMPANY_UUID)

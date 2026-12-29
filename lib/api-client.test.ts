@@ -67,26 +67,26 @@ describe("apiClient dynamic routing and company context", () => {
       headers: { "X-Company-Context": "luman-company-uuid" },
     })
 
-    expect(lastConfig?.baseURL).toBe("https://luman-api-dev.microlence.com")
+    expect(lastConfig?.baseURL).toBe("https://api-luman-dev.microlence.com")
     expect(lastConfig?.headers.get("X-Company-Context")).toBeUndefined()
   })
 
   it("sends the explicitly selected public UUID for platform admins", async () => {
-    setHostname("app.dev.microlence.com")
+    setHostname("app-dev.microlence.com")
     setSession([PLATFORM_ADMIN_ROLE])
 
     await apiClient.get("/api/v1/companies/company-public-uuid/users", {
       headers: { "X-Company-Context": "company-public-uuid" },
     })
 
-    expect(lastConfig?.baseURL).toBe("https://api-dev.microlence.com")
+    expect(lastConfig?.baseURL).toBe("https://api-app-dev.microlence.com")
     expect(lastConfig?.headers.get("X-Company-Context")).toBe(
       "company-public-uuid"
     )
   })
 
   it("updates company context when the selected company changes", async () => {
-    setHostname("app.dev.microlence.com")
+    setHostname("app-dev.microlence.com")
     setSession([PLATFORM_ADMIN_ROLE])
 
     await apiClient.get("/api/v1/companies/company-one/users", {
@@ -114,13 +114,13 @@ describe("apiClient dynamic routing and company context", () => {
       { headers: { "X-Company-Context": "company-public-uuid" } }
     )
 
-    expect(lastConfig?.baseURL).toBe("https://luman-api-dev.microlence.com")
+    expect(lastConfig?.baseURL).toBe("https://api-luman-dev.microlence.com")
     expect(lastConfig?.headers.get("X-Company-Context")).toBeUndefined()
     expect(lastConfig?.headers.get("Authorization")).toBeUndefined()
   })
 
   it("fails safely before sending a request from an unsupported hostname", async () => {
-    setHostname("www.microlence.com")
+    setHostname("random.example.com")
 
     await expect(apiClient.get("/api/v1/auth/me")).rejects.toThrow(
       "Unsupported application hostname"
