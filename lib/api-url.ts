@@ -5,7 +5,7 @@ type ApiUrlOptions = {
   localApiUrl?: string
 }
 
-function validateLocalOverride(apiUrl: string): string {
+function validateApiOverride(apiUrl: string): string {
   let parsed: URL
 
   try {
@@ -51,7 +51,7 @@ export function resolveApiBaseUrl(
   const localApiUrl = options.localApiUrl ?? process.env.NEXT_PUBLIC_API_URL
 
   if (nodeEnv === "development" && localApiUrl) {
-    return validateLocalOverride(localApiUrl)
+    return validateApiOverride(localApiUrl)
   }
 
   const normalizedHostname = hostname.toLowerCase().replace(/\.$/, "")
@@ -63,10 +63,18 @@ export function resolveApiBaseUrl(
   throw new Error(`Unsupported application hostname: ${hostname}`)
 }
 
-/** Resolve the current browser's host without touching browser globals on the server. */
+/** Resolve the browser hostname, or NEXT_PUBLIC_API_URL when running on the server. */
 export function getBrowserApiBaseUrl(): string {
   if (typeof window === "undefined") {
-    throw new Error("Browser hostname is unavailable for API URL resolution")
+    const serverApiUrl = process.env.NEXT_PUBLIC_API_URL
+
+    if (serverApiUrl) {
+      return validateApiOverride(serverApiUrl)
+    }
+
+    throw new Error(
+      "NEXT_PUBLIC_API_URL is required when the browser hostname is unavailable"
+    )
   }
 
   return resolveApiBaseUrl(window.location.hostname)
