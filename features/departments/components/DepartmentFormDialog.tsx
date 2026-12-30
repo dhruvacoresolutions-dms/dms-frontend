@@ -130,6 +130,7 @@ export function DepartmentFormDialog({
                 name="code"
                 label="Code"
                 placeholder="Enter code"
+                disabled={isEdit}
               />
               <FormTextField
                 control={control}
