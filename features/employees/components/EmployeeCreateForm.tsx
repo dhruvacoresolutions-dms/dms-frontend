@@ -18,7 +18,11 @@ import {
 import { useCreateEmployee } from "../hooks/use-create-employee"
 import { useDesignations } from "@/features/designations/hooks/use-designations"
 import { getApiErrorMessage } from "@/lib/api/api-error"
-import { getHistoricalMonthRange } from "@/lib/date-picker-range"
+import {
+  getHistoricalMonthRange,
+  getJoiningDateMonthRange,
+  isJoiningDateInRange,
+} from "@/lib/date-picker-range"
 import { DesignationCombobox } from "@/features/designations/components/DesignationCombobox"
 import { DepartmentCombobox } from "@/features/departments/components/DepartmentCombobox"
 import { EmployeeCombobox } from "./EmployeeCombobox"
@@ -60,7 +64,12 @@ const employeeSchema = z.object({
   designationUuid: z.string().optional(),
   departmentUuid: z.string().optional(),
   reportsToEmployeeUuid: z.string().optional(),
-  dateOfJoining: z.string().min(1, "Date of joining is required"),
+  dateOfJoining: z
+    .string()
+    .min(1, "Date of joining is required")
+    .refine((value) => isJoiningDateInRange(value), {
+      message: "Date of joining must be between 01 Jan 1990 and today",
+    }),
   gender: z.enum(["MALE", "FEMALE", "OTHER", "PREFER_NOT_TO_SAY"], {
     message: "Gender is required",
   }),
@@ -87,6 +96,7 @@ export function EmployeeCreateForm({ companyUuid, redirectTo }: Props) {
   const router = useRouter()
   const createMutation = useCreateEmployee(companyUuid)
   const historicalDateRange = React.useMemo(() => getHistoricalMonthRange(), [])
+  const joiningDateRange = React.useMemo(() => getJoiningDateMonthRange(), [])
 
   const { handleSubmit, control, setValue } =
     useForm<EmployeeCreateFormValues>({
@@ -296,6 +306,9 @@ export function EmployeeCreateForm({ companyUuid, redirectTo }: Props) {
               name="dateOfJoining"
               label="Date of Joining"
               placeholder="Pick a date"
+              disableFuture
+              startMonth={joiningDateRange.startMonth}
+              endMonth={joiningDateRange.endMonth}
             />
             <FormDateField
               control={control}
